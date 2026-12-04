@@ -37,7 +37,19 @@ let state = Object.assign({
 }, loadState());
 
 // Gộp câu mẫu + câu admin thêm
-function allQuestions() { return SAMPLE_QUESTIONS.concat(state.customQuestions); }
+let publishedQuestions = [];
+function allQuestions() { return SAMPLE_QUESTIONS.concat(publishedQuestions, state.customQuestions); }
+async function loadPublishedQuestions() {
+  try {
+    const res = await fetch('/api/content');
+    if (!res.ok) return;
+    const data = await res.json();
+    publishedQuestions = Array.isArray(data.questions) ? data.questions : [];
+    restoreSession();
+    if (currentView !== 'home') renderView(currentView);
+    const n = document.getElementById('bandQ'); if (n) n.textContent = allQuestions().length;
+  } catch (e) { restoreSession(); /* file:// version uses samples */ }
+}
 function allVocab() { return SAMPLE_VOCAB.concat(state.myVocab); }
 function esc(s) { // chống lỗi khi hiển thị chữ có ký tự đặc biệt
   return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;").replace(/\n/g, "<br>");
@@ -60,7 +72,7 @@ const NAV_MAIN = [
 ];
 const NAV_MORE = [
   { id: "stats", label: "Thống kê" }, { id: "settings", label: "Cài đặt" },
-  { id: "admin", label: "Admin" }, { id: "soon", label: "Sắp có" },
+  { id: "admin", label: "Quản trị" }, { id: "soon", label: "Sắp có" },
   { id: "home", label: "Giới thiệu" }
 ];
 let currentView = "home";
@@ -189,7 +201,7 @@ function renderView(view) {
   else if (view === "roadmap") v.innerHTML = viewRoadmap();
   else if (view === "stats") v.innerHTML = viewStats();
   else if (view === "settings") v.innerHTML = viewSettings();
-  else if (view === "admin") v.innerHTML = viewAdmin();
+  else if (view === "admin") { location.href = "admin.html"; return; }
   else if (view === "soon") v.innerHTML = viewSoon();
   else v.innerHTML = viewDashboard();
 }
@@ -630,3 +642,4 @@ function viewSoon() {
 
 // ---------- Khởi động app ----------
 initLanding();
+loadPublishedQuestions();
