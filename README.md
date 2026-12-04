@@ -31,6 +31,14 @@ Ví dụ JSON:
 ]
 ```
 
+## Tài khoản học viên và riêng tư
+
+Vào trang chủ rồi bấm **Đăng nhập** để tạo tài khoản bằng email và mật khẩu tối thiểu 12 ký tự. Mật khẩu được băm bằng scrypt với salt riêng; cookie phiên đăng nhập có `HttpOnly` và `SameSite=Strict`. Hồ sơ, tiến độ và bài đang làm của tài khoản được lưu trong `storage/users.sqlite` trên máy chạy server. Không đưa file này, `storage/content.json`, ảnh/audio riêng hay mật khẩu lên GitHub. Bản chạy local dùng HTTP ở `localhost`; nếu triển khai Internet phải dùng HTTPS và đặt `COOKIE_SECURE=1`, thêm xác thực email, backup và quản lý vận hành trước khi thu thập dữ liệu người dùng thật.
+
+Đề nhập từ quản trị chỉ gửi câu hỏi đã xuất bản cho tài khoản học viên; đáp án/giải thích nằm trên server và chỉ trả về khi chấm. Nội dung câu đã xuất bản vẫn có thể được người học xem và chụp lại; không thể bảo đảm chống sao chép tuyệt đối. Các câu mẫu gốc vẫn có sẵn trong mã frontend.
+
+Mục tiêu mặc định là **700+**. Số mục tiêu hiện trên trang chủ do `js/app.js` lấy từ hồ sơ đã lưu, nên sửa chữ trong `index.html` sẽ bị ghi đè khi trang tải. Vào **Hồ sơ & mục tiêu** để đổi.
+
 ## Những gì đã làm
 
 - Trang quản trị riêng có đăng nhập bằng mật khẩu, tạo/ẩn/xuất bản/xóa bộ đề, thêm/xóa câu, nhập nhiều câu JSON, tải ảnh và audio.
@@ -39,4 +47,4 @@ Ví dụ JSON:
 
 ## Giới hạn hiện tại
 
-Backend này chạy **trên máy của bạn**. Chưa có tài khoản người học, cơ sở dữ liệu nhiều người dùng, dịch vụ lưu file online hay triển khai lên Internet. Mật khẩu quản trị chỉ dành cho một người và sẽ hết hiệu lực đăng nhập khi server khởi động lại. File nghe/ảnh phải là dữ liệu bạn có quyền sử dụng. Chưa có trình sửa câu sau khi lưu: có thể xóa và tạo lại. File đã tải lên không bị xóa tự động khi xóa câu, có thể dọn thủ công trong thư mục assets.
+Backend này chạy **trên máy của bạn**. Đã có tài khoản học viên lưu tiến độ riêng nhưng chưa có xác thực email, quên mật khẩu, đồng bộ đa máy qua Internet hay dịch vụ lưu file online. Mật khẩu quản trị chỉ dành cho một người và sẽ hết hiệu lực đăng nhập khi server khởi động lại. File nghe/ảnh phải là dữ liệu bạn có quyền sử dụng. Chưa có trình sửa câu sau khi lưu: có thể xóa và tạo lại. File đã tải lên không bị xóa tự động khi xóa câu, có thể dọn thủ công trong thư mục assets.
