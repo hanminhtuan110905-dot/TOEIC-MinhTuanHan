@@ -20,7 +20,7 @@ function limited(key, max=8, span=15*60*1000){const now=Date.now(), a=attempts.g
 function cookies(req){return Object.fromEntries((req.headers.cookie||'').split(';').map(x=>x.trim().split('=').slice(0,2)).filter(x=>x.length===2));}
 function setCookie(res,key,value,maxAge){res.setHeader('Set-Cookie',key+'='+value+'; Path=/; HttpOnly; SameSite=Strict; Max-Age='+maxAge+(process.env.COOKIE_SECURE==='1'?'; Secure':''));}
 function sameOrigin(req){const origin=req.headers.origin;if(!origin)return true;try{return new URL(origin).host===req.headers.host;}catch{return false;}}
-const read=()=>JSON.parse(fs.readFileSync(db,'utf8'));
+const read=()=>{const d=JSON.parse(fs.readFileSync(db,'utf8'));d.vocabCollections ||= [];d.vocabWords ||= [];return d;};
 function write(data){const tmp=db+'.tmp';fs.writeFileSync(tmp,JSON.stringify(data,null,2));fs.renameSync(tmp,db);}
 function reply(res,code,value){res.writeHead(code,{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'same-origin','x-frame-options':'DENY'});res.end(JSON.stringify(value));}
 function body(req,limit=22*1024*1024){return new Promise((resolve,reject)=>{let chunks=[],n=0;req.on('data',c=>{n+=c.length;if(n>limit){reject(Error('Request too large'));req.destroy();}else chunks.push(c)});req.on('end',()=>{try{resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')))}catch{reject(Error('Invalid JSON'))}});req.on('error',reject)});}
@@ -52,7 +52,7 @@ const server=http.createServer(async(req,res)=>{try{
    const b=await body(req,512*1024);if(!b||typeof b!=='object'||Array.isArray(b))return reply(res,400,{error:'Dữ liệu không hợp lệ'});
    const allowed=['profile','settings','streak','xp','questionsDone','lastScore','errors','vocabState','myVocab','attempts','roadmap','theoryDone','lastActivityDate','activeSession'];const clean=Object.fromEntries(allowed.filter(k=>Object.hasOwn(b,k)).map(k=>[k,b[k]]));auth.saveState(user.id,clean);return reply(res,200,{ok:true});
  }
- if(url.pathname==='/api/content'&&req.method==='GET'){if(!user)return reply(res,401,{error:'Cần đăng nhập'});const d=read();return reply(res,200,{sets:d.sets.filter(s=>s.published),questions:d.questions.filter(q=>d.sets.some(s=>s.id===q.setId&&s.published)).map(({answer,explanation,transcript,...q})=>q)});}
+ if(url.pathname==='/api/content'&&req.method==='GET'){if(!user)return reply(res,401,{error:'Cần đăng nhập'});const d=read();return reply(res,200,{sets:d.sets.filter(s=>s.published),questions:d.questions.filter(q=>d.sets.some(s=>s.id===q.setId&&s.published)).map(({answer,explanation,transcript,...q})=>q),vocabCollections:d.vocabCollections.filter(c=>c.published),vocabWords:d.vocabWords.filter(w=>d.vocabCollections.some(c=>c.id===w.collectionId&&c.published))});}
  if(url.pathname==='/api/grade'&&req.method==='POST'){if(!user)return reply(res,401,{error:'Cần đăng nhập'});
    if(limited('grade:'+req.socket.remoteAddress,60,3600000))return reply(res,429,{error:'Vượt giới hạn chấm bài'});
    const b=await body(req,48*1024);if(!Array.isArray(b.ids)||b.ids.length>200||new Set(b.ids).size!==b.ids.length)return reply(res,400,{error:'Danh sách câu không hợp lệ'});
@@ -65,6 +65,31 @@ const server=http.createServer(async(req,res)=>{try{
  if(!url.pathname.startsWith('/api/admin/')||!authorized(req))return reply(res,401,{error:'Cần đăng nhập quản trị'});
  const d=read();
  if(url.pathname==='/api/admin/content'&&req.method==='GET')return reply(res,200,d);
+ if(url.pathname==='/api/admin/vocab-collections'&&req.method==='POST'){
+   const b=await body(req,4096);if(!safeText(b.title))return reply(res,400,{error:'Cần tên bộ từ'});
+   const item={id:crypto.randomUUID(),title:safeText(b.title).slice(0,120),category:safeText(b.category).slice(0,60)||'TOEIC',cover:safeText(b.cover).slice(0,250),published:false};d.vocabCollections.push(item);write(d);return reply(res,201,item);
+ }
+ let vocabMatch=url.pathname.match(/^\/api\/admin\/vocab-collections\/([a-f0-9-]+)$/);
+ if(vocabMatch&&req.method==='PATCH'){
+   const item=d.vocabCollections.find(c=>c.id===vocabMatch[1]);if(!item)return reply(res,404,{error:'Không thấy bộ từ'});const b=await body(req,4096);
+   for(const k of ['title','category','cover'])if(typeof b[k]==='string')item[k]=safeText(b[k]).slice(0,k==='cover'?250:120);
+   if(typeof b.published==='boolean')item.published=b.published;
+   if(!item.title)return reply(res,400,{error:'Cần tên bộ từ'});write(d);return reply(res,200,item);
+ }
+ if(vocabMatch&&req.method==='DELETE'){d.vocabCollections=d.vocabCollections.filter(c=>c.id!==vocabMatch[1]);d.vocabWords=d.vocabWords.filter(w=>w.collectionId!==vocabMatch[1]);write(d);return reply(res,200,{ok:true});}
+ if(url.pathname==='/api/admin/vocab-words'&&req.method==='POST'){
+   const b=await body(req,16*1024);if(!d.vocabCollections.some(c=>c.id===b.collectionId)||!safeText(b.word)||!safeText(b.meaning))return reply(res,400,{error:'Chọn bộ từ, nhập từ và nghĩa'});
+   const item={id:crypto.randomUUID(),collectionId:b.collectionId,word:safeText(b.word).slice(0,100),meaning:safeText(b.meaning).slice(0,500),phonetic:safeText(b.phonetic).slice(0,120),type:safeText(b.type).slice(0,80),example:safeText(b.example).slice(0,1000),topic:safeText(b.topic).slice(0,80),synonyms:Array.isArray(b.synonyms)?b.synonyms.slice(0,10).map(safeText):[]};d.vocabWords.push(item);write(d);return reply(res,201,item);
+ }
+ vocabMatch=url.pathname.match(/^\/api\/admin\/vocab-words\/([a-f0-9-]+)$/);
+ if(vocabMatch&&req.method==='PATCH'){
+   const item=d.vocabWords.find(w=>w.id===vocabMatch[1]);if(!item)return reply(res,404,{error:'Không thấy từ'});const b=await body(req,16*1024);
+   for(const k of ['word','meaning','phonetic','type','example','topic'])if(typeof b[k]==='string')item[k]=safeText(b[k]).slice(0,k==='example'?1000:500);
+   if(Array.isArray(b.synonyms))item.synonyms=b.synonyms.slice(0,10).map(safeText);
+   if(!item.word||!item.meaning)return reply(res,400,{error:'Từ và nghĩa không được trống'});write(d);return reply(res,200,item);
+ }
+ if(vocabMatch&&req.method==='DELETE'){d.vocabWords=d.vocabWords.filter(w=>w.id!==vocabMatch[1]);write(d);return reply(res,200,{ok:true});}
+
  if(url.pathname==='/api/admin/sets'&&req.method==='POST'){const b=await body(req,2048);if(!safeText(b.title))return reply(res,400,{error:'Cần tên bộ đề'});const set={id:crypto.randomUUID(),title:safeText(b.title).slice(0,120),level:safeText(b.level).slice(0,50),published:false,createdAt:new Date().toISOString()};d.sets.push(set);write(d);return reply(res,201,set);}
  let match=url.pathname.match(/^\/api\/admin\/sets\/([a-f0-9-]+)$/);
  if(match&&req.method==='PATCH'){const s=d.sets.find(x=>x.id===match[1]);if(!s)return reply(res,404,{error:'Không thấy bộ đề'});const b=await body(req,2048);if(typeof b.title==='string'&&b.title.trim())s.title=safeText(b.title).slice(0,120);if(typeof b.published==='boolean')s.published=b.published;write(d);return reply(res,200,s);}
