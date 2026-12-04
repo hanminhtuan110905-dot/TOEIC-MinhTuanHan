@@ -71,6 +71,14 @@ const server=http.createServer(async(req,res)=>{try{
  if(url.pathname==='/api/admin/logout'&&req.method==='POST'){setCookie(res,'toeic_admin','',0);return reply(res,200,{ok:true});}
  if(!url.pathname.startsWith('/api/'))return serve(req,res,url);
  if(!url.pathname.startsWith('/api/admin/')||!authorized(req))return reply(res,401,{error:'Cần đăng nhập quản trị'});
+ if(url.pathname==='/api/admin/users'&&req.method==='GET'){const p=Number(url.searchParams.get('page')||1);const status=url.searchParams.get('status')||'all';if(!Number.isInteger(p)||p<1||p>1000000||!['all','active','locked'].includes(status))return reply(res,400,{error:'Bộ lọc không hợp lệ'});return reply(res,200,auth.listUsers(url.searchParams.get('q'),status,p));}
+ if(url.pathname==='/api/admin/users'&&req.method==='POST'){const b=await body(req,4096);try{return reply(res,201,auth.register(b.email,b.password));}catch(e){return reply(res,400,{error:e.message.includes('UNIQUE')?'Email đã được sử dụng':e.message});}}
+ const userMatch=url.pathname.match(/^\/api\/admin\/users\/([a-f0-9-]+)$/);
+ if(userMatch&&req.method==='GET'){const item=auth.getUser(userMatch[1]);return item?reply(res,200,item):reply(res,404,{error:'Không thấy tài khoản'});}
+ if(userMatch&&req.method==='PATCH'){const b=await body(req,1024);if(typeof b.locked!=='boolean')return reply(res,400,{error:'Trạng thái không hợp lệ'});const item=auth.setLocked(userMatch[1],b.locked);return item?reply(res,200,item):reply(res,404,{error:'Không thấy tài khoản'});}
+ const revokeMatch=url.pathname.match(/^\/api\/admin\/users\/([a-f0-9-]+)\/revoke$/);
+ if(revokeMatch&&req.method==='POST'){const n=auth.revokeUserSessions(revokeMatch[1]);return n===null?reply(res,404,{error:'Không thấy tài khoản'}):reply(res,200,{revoked:n});}
+ if(url.pathname==='/api/admin/users-summary'&&req.method==='GET')return reply(res,200,auth.userCounts());
  let d=read();
  if(url.pathname==='/api/admin/content'&&req.method==='GET')return reply(res,200,d);
  if(url.pathname==='/api/admin/vocab-collections'&&req.method==='POST'){

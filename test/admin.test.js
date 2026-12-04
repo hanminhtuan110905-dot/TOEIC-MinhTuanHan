@@ -47,4 +47,16 @@ test('Admin V2: auth, Part 2, edit, duplicate, legacy data and publishing',async
  const student=await api('auth/register','POST',{email:'test@example.com',password:'student-password-123'});assert.equal(student.status,201);cookie=student.cookie.split(';')[0];
  const published=await api('content');assert.equal(published.value.questions.length,2);assert.ok(published.value.questions.every(x=>!Object.hasOwn(x,'answer')));
  assert.equal((await api('admin/content')).status,401);
+ assert.equal((await api('admin/users')).status,401);
+ const learnerCookie=cookie;cookie=login.cookie.split(';')[0];
+ const users=await api('admin/users?q=test%40example.com');assert.equal(users.status,200);assert.equal(users.value.total,1);assert.equal(users.value.items[0].email,'test@example.com');assert.ok(!Object.hasOwn(users.value.items[0],'password_hash'));assert.ok(!Object.hasOwn(users.value.items[0],'salt'));
+ const uid=student.value.user.id;
+ assert.equal((await api('admin/users/'+uid)).status,200);
+ assert.equal((await api('admin/users/'+uid,'PATCH',{locked:true})).value.locked,true);
+ cookie=learnerCookie;assert.equal((await api('auth/me')).value.user,null);
+ assert.equal((await api('auth/login','POST',{email:'test@example.com',password:'student-password-123'})).status,401);
+ cookie=login.cookie.split(';')[0];assert.equal((await api('admin/users/'+uid,'PATCH',{locked:false})).value.locked,false);
+ const again=await api('auth/login','POST',{email:'test@example.com',password:'student-password-123'});assert.equal(again.status,200);
+ assert.equal((await api('admin/users/'+uid+'/revoke','POST',{})).status,200);
+ cookie=again.cookie.split(';')[0];assert.equal((await api('auth/me')).value.user,null);
 });
