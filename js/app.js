@@ -58,7 +58,7 @@ let state = Object.assign(defaultState(),loadState());
 if(state.profile?.target===650) { state.profile.target=700; localStorage.setItem(LS_KEY,JSON.stringify(state)); }
 
 // Gộp câu mẫu + câu admin thêm
-let publishedQuestions = [];
+let publishedQuestions = [], publishedCollections = [], publishedWords = [], publishedSets = [];
 function allQuestions() { return SAMPLE_QUESTIONS.concat(publishedQuestions, state.customQuestions); }
 async function loadPublishedQuestions() {
   try {
@@ -66,12 +66,15 @@ async function loadPublishedQuestions() {
     if (!res.ok) { restoreSession(); return; }
     const data = await res.json();
     publishedQuestions = Array.isArray(data.questions) ? data.questions : [];
+    publishedSets = Array.isArray(data.sets) ? data.sets : [];
+    publishedCollections = Array.isArray(data.vocabCollections) ? data.vocabCollections : [];
+    publishedWords = Array.isArray(data.vocabWords) ? data.vocabWords : [];
     restoreSession();
     if (currentView !== 'home') renderView(currentView);
     const n = document.getElementById('bandQ'); if (n) n.textContent = allQuestions().length;
   } catch (e) { restoreSession(); /* file:// version uses samples */ }
 }
-function allVocab() { return SAMPLE_VOCAB.concat(state.myVocab); }
+function allVocab() { return SAMPLE_VOCAB.concat(publishedWords, state.myVocab); }
 function esc(s) { // chống lỗi khi hiển thị chữ có ký tự đặc biệt
   return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;").replace(/\n/g, "<br>");
 }
@@ -307,22 +310,35 @@ function resumeSession() {
   window.scrollTo(0,0);
 }
 restoreSession();
+let practiceSkill = "listening", practicePart = 0;
+function choosePracticeSkill(skill) { practiceSkill=skill; practicePart=0; renderView('practice'); }
+function choosePracticePart(part) { practicePart=part; renderView('practice'); }
 function viewPracticeMenu() {
-  let html = '<h2>Luyện tập theo Part</h2>' + (session ? '<div class="panel resume-panel"><h3>Bài đang làm</h3><p>Đã trả lời ' + Object.keys(session.answers).length + '/' + session.questions.length + ' câu</p><button class="btn btn-primary" onclick="resumeSession()">Tiếp tục bài đang làm</button></div>' : "") + '<p class="muted">Chọn Part, chế độ, số câu. Chế độ luyện xem đáp án ngay sau mỗi câu; chế độ thi làm hết rồi mới xem.</p>';
-  for (let part = 1; part <= 7; part++) {
-    const n = allQuestions().filter(q => q.part === part).length;
-    html += '<div class="panel"><h3>Part ' + part + ' <span class="badge">' + n + ' câu mẫu</span></h3>' +
-      '<p><button class="btn btn-primary btn-sm" onclick="startSession(\'practice\',' + part + ')">Luyện Part ' + part + '</button> ' +
-      '<button class="btn btn-ghost btn-sm" onclick="startSession(\'exam\',' + part + ')">Thi Part ' + part + '</button></p></div>';
+  const listening=practiceSkill==='listening', parts=listening?[1,2,3,4]:[5,6,7];
+  const names={1:'Mô tả ảnh',2:'Hỏi đáp',3:'Hội thoại',4:'Bài nói ngắn',5:'Hoàn thành câu',6:'Điền đoạn văn',7:'Đọc hiểu'};
+  let html='<div class="study-header"><span class="eyebrow">Luyện tập TOEIC</span><h2>Chọn một kỹ năng để bắt đầu</h2><p>Luyện theo Part và bộ đề. Số câu bên dưới là dữ liệu hiện có, không phải số câu quảng cáo.</p></div>';
+  html+='<div class="skill-switch"><button class="'+(listening?'active':'')+'" onclick="choosePracticeSkill(\'listening\')">🎧 Nghe · Part 1–4</button><button class="'+(!listening?'active':'')+'" onclick="choosePracticeSkill(\'reading\')">▤ Đọc · Part 5–7</button></div>';
+  html+='<div class="skill-banner"><span class="eyebrow">'+(listening?'LISTENING':'READING')+'</span><h2>'+ (listening?'Luyện nghe theo từng Part':'Luyện đọc theo từng Part')+'</h2><p>'+(listening?'Chọn bộ đề, nghe và trả lời. Khi có file nghe thật, trình phát sẽ dùng audio của câu.':'Luyện từ câu hoàn thành đến đọc hiểu; chọn bộ đề và xem lời giải sau khi làm.')+'</p></div>';
+  html+='<div class="part-tabs"><button class="'+(!practicePart?'active':'')+'" onclick="choosePracticePart(0)">Tất cả</button>'+parts.map(part=>'<button class="'+(practicePart===part?'active':'')+'" onclick="choosePracticePart('+part+')">Part '+part+'</button>').join('')+'</div>';
+  if(session)html+='<div class="resume-panel panel"><b>Bài đang làm</b><p>Đã trả lời '+Object.keys(session.answers).length+'/'+session.questions.length+' câu</p><button class="btn btn-primary btn-sm" onclick="resumeSession()">Tiếp tục →</button></div>';
+  const groups=[{id:null,title:'Bộ câu mẫu',level:'Dữ liệu mẫu'}].concat(publishedSets.map(x=>({id:x.id,title:x.title,level:x.level||'Bộ đề'})));
+  for(const group of groups){
+    const cards=parts.filter(p=>!practicePart||practicePart===p).map(part=>{
+      const n=allQuestions().filter(q=>q.part===part&&(q.setId||null)===group.id).length;
+      if(!n)return '';
+      const setArg=group.id?"'"+group.id+"'":'null';
+      return '<article class="part-card"><span class="badge">Part '+part+'</span><h3>'+names[part]+'</h3><p class="part-count">'+n+' câu</p><p class="muted">'+(listening?'Luyện phản xạ nghe':'Luyện đọc và ngữ pháp')+'</p><div class="part-actions"><button class="btn btn-primary btn-sm" onclick="startSession(\'practice\','+part+','+setArg+')">Luyện tập →</button><button class="btn btn-ghost btn-sm" onclick="startSession(\'exam\','+part+','+setArg+')">Chế độ thi</button></div></article>';
+    }).filter(Boolean);
+    if(cards.length)html+='<section class="practice-group"><div class="group-heading"><h3>'+esc(group.title)+'</h3><span>'+esc(group.level)+'</span></div><div class="part-grid">'+cards.join('')+'</div></section>';
   }
-  html += '<div class="panel"><h3>Thi thử</h3><p><button class="btn btn-primary" onclick="startSession(\'full\')">Làm đề thử từ bộ câu mẫu</button> <button class="btn btn-ghost" onclick="startSession(\'mini\')">Mini Test (mẫu)</button></p><p class="muted">Bộ mẫu chỉ có ' + allQuestions().length + ' câu khác nhau. Sẽ chỉ mở bài 200 câu khi có dữ liệu đề thật.</p></div>';
+  html+='<p class="muted">Writing và Speaking sẽ được bổ sung sau. <button class="text-button" onclick="startSession(\'full\')">Làm đề thử từ các câu hiện có →</button></p>';
   return html;
 }
 
 // Bắt đầu 1 phiên làm bài. kind: practice | exam | placement | full | mini
-function startSession(kind, part) {
+function startSession(kind, part, setId) {
   let qs = allQuestions().slice();
-  if (kind === "practice" || kind === "exam") qs = qs.filter(q => q.part === part);
+  if (kind === "practice" || kind === "exam") qs = qs.filter(q => q.part === part && (setId === undefined || (q.setId||null) === setId));
   if (kind === "placement") qs = qs.slice(0, 6);
   if (kind === "mini") qs = qs.slice(0, 8);
   if (kind === "full") qs = qs.slice(0, 200);
@@ -506,67 +522,51 @@ function reviewError(qid) {
 }
 
 // ---------- Từ vựng (A8) ----------
-let vocabFilter = "Tất cả", vocabIdx = 0, vocabFlipped = false;
-function viewVocab() {
-  const words = allVocab().filter(w => vocabFilter === "Tất cả" || w.topic === vocabFilter);
-  const w = words[vocabIdx % Math.max(1, words.length)];
-  let html = "<h2>Từ vựng</h2><p class='muted'>Học bằng flashcard, có spaced repetition (SRS): từ nhớ kém hiện lại sớm hơn.</p>";
-  html += '<div class="tabs">' + ["Tất cả"].concat(VOCAB_TOPICS).map(t =>
-    '<button class="' + (vocabFilter === t ? "active" : "") + '" onclick="vocabFilter=\'' + t + '\';vocabIdx=0;renderView(\'vocab\')">' + t + "</button>").join("") + "</div>";
-  if (w) {
-    html += '<div class="panel"><div class="flashcard" onclick="flipVocab()"><div class="big">' + (vocabFlipped ? esc(w.meaning) : esc(w.word)) + "</div>" +
-      "<div>" + (vocabFlipped ? esc(w.example) : esc(w.phonetic) + " · " + esc(w.type)) + "</div></div>" +
-      '<p style="text-align:center"><button class="btn btn-ghost btn-sm" onclick="gradeVocab(' + w.id + ',0)">Nhớ kém</button> <button class="btn btn-primary btn-sm" onclick="gradeVocab(' + w.id + ',1)">Nhớ tốt</button> <button class="btn btn-ghost btn-sm" onclick="gradeVocab(' + w.id + ',2)">Quá dễ</button></p>' +
-      '<p style="text-align:center"><button class="btn btn-ghost btn-sm" onclick="vocabIdx++;vocabFlipped=false;renderView(\'vocab\')">Từ tiếp theo →</button></p></div>';
-  }
-  html += "<h3>Danh sách từ (" + words.length + ")</h3>" + words.map(x =>
-    '<div class="panel"><p><b>' + esc(x.word) + '</b> ' + esc(x.phonetic) + " · " + esc(x.type) + " — <b>" + esc(x.meaning) + "</b></p><p>Ví dụ: " + esc(x.example) + "</p><p class='muted'>Đồng nghĩa: " + esc((x.synonyms || []).join(", ")) + " · Chủ đề: " + esc(x.topic) + "</p></div>").join("");
-  html += '<div class="panel"><h3>Mini game: trắc nghiệm nghĩa</h3><p id="gameBox"></p><button class="btn btn-primary btn-sm" onclick="vocabGame()">Chơi 1 câu</button></div>';
-  html += '<div class="panel"><h3>Tự thêm từ của bạn</h3><label>Từ</label><input type="text" id="nwWord"><label>Nghĩa tiếng Việt</label><input type="text" id="nwMean"><p style="margin-top:10px"><button class="btn btn-primary btn-sm" onclick="addMyVocab()">Thêm từ</button></p></div>';
-  return html;
+let vocabShelf='system', vocabCollection=null, vocabIdx=0, vocabFlipped=false, gameWord=null;
+function shelfVocab(name){vocabShelf=name;vocabCollection=null;vocabIdx=0;vocabFlipped=false;renderView('vocab');}
+function openVocab(id){vocabCollection=id;vocabIdx=0;vocabFlipped=false;renderView('vocab');}
+function vocabWords(){if(vocabShelf==='mine')return state.myVocab;if(!vocabCollection)return [];
+  if(vocabCollection.startsWith('sample:'))return SAMPLE_VOCAB.filter(w=>w.topic===vocabCollection.slice(7));
+  return publishedWords.filter(w=>w.collectionId===vocabCollection);
 }
-function flipVocab() { vocabFlipped = !vocabFlipped; renderView("vocab"); }
-function gradeVocab(id, grade) {
-  const s = state.vocabState[id] || { box: 1 };
-  s.box = grade === 0 ? 1 : Math.min(5, s.box + (grade === 2 ? 2 : 1));
-  state.vocabState[id] = s; state.xp += 5; saveState();
-  vocabIdx++; vocabFlipped = false; renderView("vocab");
+function viewVocab(){
+ let html='<div class="study-header"><span class="eyebrow">VOCABULARY</span><h2>Học từ theo bộ và chủ đề</h2><p>Chọn bộ từ, lật thẻ để xem nghĩa rồi tự đánh giá mức độ nhớ.</p></div>';
+ html+='<div class="shelf-tabs"><button class="'+(vocabShelf==='system'?'active':'')+'" onclick="shelfVocab(\'system\')">Bộ từ vựng hệ thống</button><button class="'+(vocabShelf==='mine'?'active':'')+'" onclick="shelfVocab(\'mine\')">Bộ sưu tập của tôi ('+state.myVocab.length+')</button></div>';
+ if(vocabShelf==='system'&&!vocabCollection){
+   const groups=[...new Set(publishedCollections.map(c=>c.category||'TOEIC'))];
+   html+='<div class="category-pills"><span class="badge">Bộ mẫu</span>'+groups.map(x=>'<span class="badge">'+esc(x)+'</span>').join('')+'</div>';
+   html+='<div class="collection-grid">'+VOCAB_TOPICS.map((t,i)=>'<button class="collection-card tone-'+i%4+'" onclick="openVocab(\'sample:'+t+'\')"><small>BỘ MẪU · '+SAMPLE_VOCAB.filter(w=>w.topic===t).length+' TỪ</small><strong>'+esc(t)+'</strong><span>Học bộ này →</span></button>').join('')+
+     publishedCollections.map((c,i)=>{const cover=/^assets\/images\/[a-zA-Z0-9_.-]+$/.test(c.cover||'')?' style="background-image:linear-gradient(90deg,rgba(83,18,22,.82),rgba(83,18,22,.20)),url(\''+esc(c.cover)+'\')"':'';return '<button class="collection-card tone-'+i%4+'"'+cover+' onclick="openVocab(\''+c.id+'\')"><small>'+esc(c.category||'TOEIC')+' · '+publishedWords.filter(w=>w.collectionId===c.id).length+' TỪ</small><strong>'+esc(c.title)+'</strong><span>Học bộ này →</span></button>'}).join('')+'</div>';
+   return html;
+ }
+ const words=vocabWords(),w=words[vocabIdx%Math.max(words.length,1)];
+ if(vocabShelf==='system')html+='<button class="text-button" onclick="openVocab(null)">← Tất cả bộ từ</button>';
+ html+='<div class="deck-layout"><div><h3>'+esc(vocabShelf==='mine'?'Từ của tôi':vocabCollection?.startsWith('sample:')?vocabCollection.slice(7):publishedCollections.find(c=>c.id===vocabCollection)?.title||'Bộ từ')+'</h3><p class="muted">'+words.length+' từ · '+(words.length?Math.min(vocabIdx+1,words.length):0)+'/'+words.length+'</p>';
+ if(w)html+='<div class="flip-card '+(vocabFlipped?'flipped':'')+'" id="flipCard" role="button" tabindex="0" aria-label="Lật thẻ từ vựng" onclick="flipVocab()" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();flipVocab()}"><div class="flip-inner"><div class="flip-face"><span class="eyebrow">TỪ VỰNG</span><strong>'+esc(w.word)+'</strong><span>'+esc(w.phonetic||'')+' · '+esc(w.type||'')+'</span><small>Bấm để xem nghĩa ↻</small></div><div class="flip-face flip-back"><span class="eyebrow">NGHĨA</span><strong>'+esc(w.meaning)+'</strong><p>'+esc(w.example||'')+'</p><small>Bấm để lật lại ↻</small></div></div></div><div class="deck-actions"><button class="btn btn-ghost btn-sm" onclick="gradeCurrentVocab(0)">Chưa nhớ</button><button class="btn btn-primary btn-sm" onclick="gradeCurrentVocab(1)">Đã nhớ</button><button class="btn btn-ghost btn-sm" onclick="nextVocab()">Từ tiếp →</button></div>';
+ else html+='<div class="panel">Bộ này chưa có từ. Admin có thể thêm nội dung sau.</div>';
+ html+='</div><aside class="word-list"><h3>Danh sách từ</h3>'+words.map((x,i)=>'<button class="word-row '+(i===vocabIdx?'active':'')+'" onclick="vocabIdx='+i+';vocabFlipped=false;renderView(\'vocab\')"><b>'+esc(x.word)+'</b><span>'+esc(x.meaning)+'</span></button>').join('')+'</aside></div>';
+ if(vocabShelf==='mine')html+='<div class="panel"><h3>Thêm từ của bạn</h3><div class="two-col"><div><label>Từ</label><input type="text" id="nwWord"></div><div><label>Nghĩa</label><input type="text" id="nwMean"></div></div><p style="margin-top:12px"><button class="btn btn-primary btn-sm" onclick="addMyVocab()">Thêm từ</button></p></div>';
+ return html;
 }
-function vocabGame() {
-  const words = allVocab(); if (words.length < 2) return;
-  const w = words[Math.floor(Math.random() * words.length)];
-  const wrong = words.filter(x => x.id !== w.id).slice(0, 3);
-  const opts = wrong.concat([w]).sort(() => Math.random() - 0.5);
-  document.getElementById("gameBox").innerHTML = "<p><b>Nghĩa của từ “" + esc(w.word) + "” là gì?</b></p>" +
-    opts.map(o => '<button class="opt" onclick="alert(' + (o.id === w.id ? "'✅ Đúng rồi!'" : "'❌ Chưa đúng, đáp án là: " + esc(w.meaning) + "'") + ')">' + esc(o.meaning) + "</button>").join("");
-}
-function addMyVocab() {
-  const word = document.getElementById("nwWord").value.trim();
-  const mean = document.getElementById("nwMean").value.trim();
-  if (!word || !mean) { alert("Nhập đủ từ và nghĩa nhé."); return; }
-  state.myVocab.push({ id: 1000 + Date.now() % 100000, word, type: "—", phonetic: "", meaning: mean, example: "", synonyms: [], topic: "Văn phòng" });
-  saveState(); renderView("vocab");
-}
-
+function flipVocab(){vocabFlipped=!vocabFlipped;document.getElementById('flipCard')?.classList.toggle('flipped',vocabFlipped);}
+function nextVocab(){const words=vocabWords();if(!words.length)return;vocabIdx=(vocabIdx+1)%words.length;vocabFlipped=false;renderView('vocab');}
+function gradeCurrentVocab(grade){const w=vocabWords()[vocabIdx];if(!w)return;const x=state.vocabState[w.id]||{box:1};x.box=grade?Math.min(5,x.box+1):1;state.vocabState[w.id]=x;state.xp+=5;saveState();nextVocab();}
+function addMyVocab(){const word=document.getElementById('nwWord').value.trim(),meaning=document.getElementById('nwMean').value.trim();if(!word||!meaning)return alert('Nhập đủ từ và nghĩa nhé.');state.myVocab.push({id:Date.now(),word,meaning,type:'',phonetic:'',example:'',synonyms:[],topic:'Của tôi'});saveState();renderView('vocab');}
 // ---------- Lý thuyết (8 mục) ----------
-function viewTheory() {
-  let html = "<h2>Khu Lý thuyết</h2><p class='muted'>Học lý thuyết xong bấm “Làm bài tập part này” để luyện ngay. Câu sai trong bài làm cũng có nút quay lại đây.</p>";
-  html += '<div class="panel"><label>Tìm trong lý thuyết</label><input type="text" placeholder="Ví dụ: bị động, Part 2…" oninput="searchTheory(this.value)"><div id="theorySearch"></div></div>';
-  THEORY_SECTIONS.forEach(sec => {
-    const lessons = SAMPLE_THEORY.filter(t => t.section === sec.id);
-    html += '<div class="panel"><h3>' + sec.id + ". " + esc(sec.title) + "</h3>" + lessons.map(l =>
-      '<div style="border-top:1px solid var(--border);padding:12px 0"><p><b>' + esc(l.title) + '</b> ' + (state.theoryDone[l.id] ? "✅ Đã học" : "") + "</p><p>" + esc(l.summary) + "</p><p>" + esc(l.content) + "</p><p class='muted'>💡 " + esc(l.tips) + "</p>" +
-      '<p><button class="btn btn-ghost btn-sm" onclick="markTheory(' + l.id + ')">Đánh dấu đã học</button> <button class="btn btn-primary btn-sm" onclick="go(\'practice\')">Làm bài tập part này →</button></p></div>').join("") + "</div>";
-  });
-  return html;
+let theorySection=1, theoryLesson=null, theoryQuery='';
+function selectTheorySection(id){theorySection=id;theoryLesson=null;theoryQuery='';renderView('theory');}
+function selectTheoryLesson(id){theoryLesson=id;renderView('theory');}
+function searchTheory(query){theoryQuery=query.trim().toLowerCase();theoryLesson=null;renderView('theory');const input=document.getElementById('theoryQuery');if(input){input.focus();input.setSelectionRange(input.value.length,input.value.length);}}
+function viewTheory(){
+ const items=theoryQuery?SAMPLE_THEORY.filter(l=>(l.title+' '+l.summary+' '+l.content).toLowerCase().includes(theoryQuery)):SAMPLE_THEORY.filter(l=>l.section===theorySection);
+ const lesson=SAMPLE_THEORY.find(l=>l.id===theoryLesson);
+ let html='<div class="study-header"><span class="eyebrow">THƯ VIỆN HỌC</span><h2>Lý thuyết TOEIC</h2><p>Chọn chủ đề, mở từng bài để đọc và đánh dấu khi đã học.</p></div>';
+ html+='<div class="theory-layout"><aside class="theory-sidebar"><h3>Chủ đề</h3>'+THEORY_SECTIONS.map(sec=>'<button class="'+(theorySection===sec.id&&!theoryQuery?'active':'')+'" onclick="selectTheorySection('+sec.id+')"><span>'+('0'+sec.id).slice(-2)+'</span>'+esc(sec.title)+'</button>').join('')+'</aside><div class="theory-main"><input id="theoryQuery" type="text" placeholder="Tìm bài học, ví dụ: bị động, Part 2…" value="'+esc(theoryQuery)+'" oninput="searchTheory(this.value)">';
+ if(lesson&&!theoryQuery){const part=lesson.section===2?lesson.id-3:null;html+='<button class="text-button" onclick="selectTheoryLesson(null)">← Danh sách bài học</button><article class="lesson-detail"><span class="eyebrow">BÀI '+lesson.id+' · '+esc(THEORY_SECTIONS.find(x=>x.id===lesson.section)?.title||'')+'</span><h2>'+esc(lesson.title)+'</h2><p class="lead-text">'+esc(lesson.summary)+'</p><div class="lesson-body">'+esc(lesson.content)+'</div><div class="lesson-tip"><b>Ghi nhớ</b><p>'+esc(lesson.tips)+'</p></div><div class="lesson-actions"><button class="btn btn-ghost" onclick="markTheory('+lesson.id+')">'+(state.theoryDone[lesson.id]?'✓ Đã học':'Đánh dấu đã học')+'</button>'+(part?'<button class="btn btn-primary" onclick="go(\'practice\');choosePracticeSkill(\''+(part<=4?'listening':'reading')+'\');choosePracticePart('+part+')">Luyện Part '+part+' →</button>':'')+'</div></article>';
+ }else{html+='<h3>'+esc(theoryQuery?'Kết quả tìm kiếm':THEORY_SECTIONS.find(x=>x.id===theorySection)?.title||'')+' <small>('+items.length+' bài)</small></h3><div class="lesson-grid">'+items.map(l=>'<button class="lesson-card" onclick="theorySection='+l.section+';theoryQuery=\'\';selectTheoryLesson('+l.id+')"><span class="eyebrow">BÀI '+('0'+l.id).slice(-2)+'</span><strong>'+esc(l.title)+'</strong><span>'+esc(l.summary)+'</span><small>'+(state.theoryDone[l.id]?'✓ Đã học':'Đọc bài →')+'</small></button>').join('')+'</div>';}
+ return html+'</div></div>';
 }
-function markTheory(id) { state.theoryDone[id] = true; state.xp += 5; saveState(); renderView("theory"); }
-function searchTheory(q) {
-  const box = document.getElementById("theorySearch"); if (!box) return;
-  q = q.trim().toLowerCase(); if (!q) { box.innerHTML = ""; return; }
-  const found = SAMPLE_THEORY.filter(t => (t.title + t.summary + t.content).toLowerCase().includes(q));
-  box.innerHTML = found.length ? found.map(t => "<p>• <b>" + esc(t.title) + "</b> — " + esc(t.summary) + "</p>").join("") : "<p>Không tìm thấy bài nào.</p>";
-}
+function markTheory(id){if(!state.theoryDone[id]){state.theoryDone[id]=true;state.xp+=5;saveState();}renderView('theory');}
 
 // ---------- Lộ trình (A11) ----------
 function viewRoadmap() {
