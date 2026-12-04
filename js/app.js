@@ -102,6 +102,7 @@ const NAV_MORE = [
 let currentView = "home";
 
 function go(view) {
+  if(view!=='vocab'&&typeof speechSynthesis!=='undefined')speechSynthesis.cancel();
   currentView = view;
   document.getElementById("homeView").style.display = view === "home" ? "" : "none";
   document.getElementById("appView").style.display = view === "home" ? "none" : "block";
@@ -523,7 +524,7 @@ function reviewError(qid) {
 }
 
 // ---------- Từ vựng (A8) ----------
-let vocabShelf='system', vocabCollection=null, vocabIdx=0, vocabFlipped=false, gameWord=null;
+let vocabShelf='v2', vocabCollection=null, vocabIdx=0, vocabFlipped=false, gameWord=null;
 function shelfVocab(name){vocabShelf=name;vocabCollection=null;vocabIdx=0;vocabFlipped=false;renderView('vocab');}
 function openVocab(id){vocabCollection=id;vocabIdx=0;vocabFlipped=false;renderView('vocab');}
 function vocabWords(){if(vocabShelf==='mine')return state.myVocab;if(!vocabCollection)return [];
@@ -531,8 +532,9 @@ function vocabWords(){if(vocabShelf==='mine')return state.myVocab;if(!vocabColle
   return publishedWords.filter(w=>w.collectionId===vocabCollection);
 }
 function viewVocab(){
+ if(vocabShelf==='v2')return VocabularyV2.render();
  let html='<div class="study-header"><span class="eyebrow">VOCABULARY</span><h2>Học từ theo bộ và chủ đề</h2><p>Chọn bộ từ, lật thẻ để xem nghĩa rồi tự đánh giá mức độ nhớ.</p></div>';
- html+='<div class="shelf-tabs"><button class="'+(vocabShelf==='system'?'active':'')+'" onclick="shelfVocab(\'system\')">Bộ từ vựng hệ thống</button><button class="'+(vocabShelf==='mine'?'active':'')+'" onclick="shelfVocab(\'mine\')">Bộ sưu tập của tôi ('+state.myVocab.length+')</button></div>';
+ html+='<div class="shelf-tabs"><button onclick="shelfVocab(\'v2\')">Kho từ vựng V2</button><button class="'+(vocabShelf==='system'?'active':'')+'" onclick="shelfVocab(\'system\')">Bộ từ vựng hệ thống</button><button class="'+(vocabShelf==='mine'?'active':'')+'" onclick="shelfVocab(\'mine\')">Bộ sưu tập của tôi ('+state.myVocab.length+')</button></div>';
  if(vocabShelf==='system'&&!vocabCollection){
    const groups=[...new Set(publishedCollections.map(c=>c.category||'TOEIC'))];
    html+='<div class="category-pills"><span class="badge">Bộ mẫu</span>'+groups.map(x=>'<span class="badge">'+esc(x)+'</span>').join('')+'</div>';

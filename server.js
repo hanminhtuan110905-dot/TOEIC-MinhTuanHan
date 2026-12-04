@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const rules=require('./js/exam-rules');
+const vocabRules=require('./js/vocab-rules');
 const root = __dirname;
 const store = path.join(root, 'storage');
 const media = path.join(root, 'assets');
@@ -57,7 +58,7 @@ const server=http.createServer(async(req,res)=>{try{
  if(url.pathname==='/api/auth/logout'&&req.method==='POST'){auth.logout(cookies(req).toeic_user);setCookie(res,'toeic_user','',0);return reply(res,200,{ok:true});}
  if(url.pathname==='/api/user/state'&&req.method==='PUT'){
    if(!user)return reply(res,401,{error:'Cần đăng nhập'});
-   const b=await body(req,512*1024);if(!b||typeof b!=='object'||Array.isArray(b))return reply(res,400,{error:'Dữ liệu không hợp lệ'});
+   const b=await body(req,2*1024*1024);if(!b||typeof b!=='object'||Array.isArray(b))return reply(res,400,{error:'Dữ liệu không hợp lệ'});
    const allowed=['profile','settings','streak','xp','questionsDone','lastScore','errors','vocabState','myVocab','attempts','roadmap','theoryDone','lastActivityDate','activeSession'];const clean=Object.fromEntries(allowed.filter(k=>Object.hasOwn(b,k)).map(k=>[k,b[k]]));auth.saveState(user.id,clean);return reply(res,200,{ok:true});
  }
  if(url.pathname==='/api/content'&&req.method==='GET'){if(!user)return reply(res,401,{error:'Cần đăng nhập'});const d=read();return reply(res,200,{sets:d.sets.filter(s=>s.published),questions:d.questions.filter(q=>d.sets.some(s=>s.id===q.setId&&s.published)).map(q=>resolved(q,d)).map(({answer,explanation,transcript,...q})=>q),vocabCollections:d.vocabCollections.filter(c=>c.published),vocabWords:d.vocabWords.filter(w=>d.vocabCollections.some(c=>c.id===w.collectionId&&c.published))});}
@@ -81,6 +82,13 @@ const server=http.createServer(async(req,res)=>{try{
  if(url.pathname==='/api/admin/users-summary'&&req.method==='GET')return reply(res,200,auth.userCounts());
  let d=read();
  if(url.pathname==='/api/admin/content'&&req.method==='GET')return reply(res,200,d);
+ if(url.pathname==='/api/admin/vocab-import'&&req.method==='POST'){
+   const b=await body(req,12*1024*1024);d=read();
+   if(typeof b.preview!=='boolean')return reply(res,400,{error:'Thiếu lựa chọn xem trước hoặc nhập'});
+   const plan=vocabRules.planImport(d,b,()=>crypto.randomUUID());
+   if(b.preview)return reply(res,200,plan.stats);
+   const result=vocabRules.applyImport(d,plan);write(d);return reply(res,200,result);
+ }
  if(url.pathname==='/api/admin/vocab-collections'&&req.method==='POST'){
    const b=await body(req,4096);if(!safeText(b.title))return reply(res,400,{error:'Cần tên bộ từ'});
    const item={id:crypto.randomUUID(),title:safeText(b.title).slice(0,120),category:safeText(b.category).slice(0,60)||'TOEIC',cover:safeText(b.cover).slice(0,250),published:false};d.vocabCollections.push(item);write(d);return reply(res,201,item);
@@ -95,14 +103,17 @@ const server=http.createServer(async(req,res)=>{try{
  if(vocabMatch&&req.method==='DELETE'){d.vocabCollections=d.vocabCollections.filter(c=>c.id!==vocabMatch[1]);d.vocabWords=d.vocabWords.filter(w=>w.collectionId!==vocabMatch[1]);write(d);return reply(res,200,{ok:true});}
  if(url.pathname==='/api/admin/vocab-words'&&req.method==='POST'){
    const b=await body(req,16*1024);if(!d.vocabCollections.some(c=>c.id===b.collectionId)||!safeText(b.word)||!safeText(b.meaning))return reply(res,400,{error:'Chọn bộ từ, nhập từ và nghĩa'});
-   const item={id:crypto.randomUUID(),collectionId:b.collectionId,word:safeText(b.word).slice(0,100),meaning:safeText(b.meaning).slice(0,500),phonetic:safeText(b.phonetic).slice(0,120),type:safeText(b.type).slice(0,80),example:safeText(b.example).slice(0,1000),topic:safeText(b.topic).slice(0,80),synonyms:Array.isArray(b.synonyms)?b.synonyms.slice(0,10).map(safeText):[]};d.vocabWords.push(item);write(d);return reply(res,201,item);
+   d=read();if(!d.vocabCollections.some(c=>c.id===b.collectionId))return reply(res,404,{error:'Không thấy bộ từ'});const fields=vocabRules.wordFields(b);if(d.vocabWords.some(w=>w.collectionId===b.collectionId&&vocabRules.key(w.word)===vocabRules.key(fields.word)))return reply(res,409,{error:'Từ đã có trong bộ này'});const item={id:crypto.randomUUID(),collectionId:b.collectionId,...fields};d.vocabWords.push(item);write(d);return reply(res,201,item);
  }
  vocabMatch=url.pathname.match(/^\/api\/admin\/vocab-words\/([a-f0-9-]+)$/);
  if(vocabMatch&&req.method==='PATCH'){
-   const item=d.vocabWords.find(w=>w.id===vocabMatch[1]);if(!item)return reply(res,404,{error:'Không thấy từ'});const b=await body(req,16*1024);
-   for(const k of ['word','meaning','phonetic','type','example','topic'])if(typeof b[k]==='string')item[k]=safeText(b[k]).slice(0,k==='example'?1000:500);
-   if(Array.isArray(b.synonyms))item.synonyms=b.synonyms.slice(0,10).map(safeText);
-   if(!item.word||!item.meaning)return reply(res,400,{error:'Từ và nghĩa không được trống'});write(d);return reply(res,200,item);
+   const b=await body(req,32*1024);d=read();const item=d.vocabWords.find(w=>w.id===vocabMatch[1]);if(!item)return reply(res,404,{error:'Không thấy từ'});
+   const keys=['word','meaning','phonetic','ipaUk','ipaUs','ipaUkOrigin','ipaUsOrigin','type','example','exampleVi','topic','topics','parts','level','synonyms','meanings','variants','sources','reviewStatus','meaningOrigin','exampleOrigin','posOrigin','levelOrigin','topicOrigin'];
+   const updates=Object.fromEntries(keys.filter(k=>Object.hasOwn(b,k)).map(k=>[k,b[k]]));
+   if(Object.hasOwn(updates,'topic')&&!Object.hasOwn(updates,'topics'))updates.topics=updates.topic?[updates.topic]:[];
+   const fields=vocabRules.wordFields({...item,...updates});
+   if(d.vocabWords.some(w=>w.id!==item.id&&w.collectionId===item.collectionId&&vocabRules.key(w.word)===vocabRules.key(fields.word)))return reply(res,409,{error:'Từ đã có trong bộ này'});
+   Object.assign(item,fields);write(d);return reply(res,200,item);
  }
  if(vocabMatch&&req.method==='DELETE'){d.vocabWords=d.vocabWords.filter(w=>w.id!==vocabMatch[1]);write(d);return reply(res,200,{ok:true});}
 

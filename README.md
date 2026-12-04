@@ -69,3 +69,10 @@ Nhóm Part 3/4/6/7: tạo nhóm trong menu Nhóm câu hỏi, nhập học liệu
 ## Admin V2.1 – bố cục và quản lý tài khoản
 
 Admin sử dụng hai cột: sidebar chính và khu vực làm việc. Bộ đề nằm trong danh sách riêng, tạo đề bằng hộp thoại; mở đề để quản lý câu hỏi, nhóm/audio, nhập hàng loạt. Biểu mẫu câu hỏi chỉ mở khi bấm Thêm câu hoặc Sửa. Mục Tài khoản học viên lấy dữ liệu SQLite thật, hỗ trợ tìm email, lọc trạng thái, phân trang, tạo tài khoản, xem tiến độ và lịch sử, khóa/mở khóa và kết thúc phiên đăng nhập. Không trả mật khẩu, salt hay token qua API quản trị. Migration thêm cột locked khi khởi động, không xóa tài khoản. Sao lưu storage trước khi chạy bản mới. Port mặc định vẫn 3002.
+
+
+### Vocabulary V2 (draft review)
+- Keep port 3002 and back up `storage/` before pulling. Use Admin > Từ vựng > Nhập kho Master (JSON). Select the separately supplied `TOEIC_Master_3000_V2.json`; preview and confirm, then inspect the draft collection. Publish only when you accept the data quality and have permission to use the material. No copyrighted source PDF or private learner data is committed here.
+- Import is additive, duplicate spellings are skipped inside Master, existing collections and their progress IDs remain unchanged. Importing again is safe; additions to a published master require unpublishing first. Other collections can contain matching words; V2 prioritizes Master in its combined display.
+- Vocabulary V2: search, level/topic/Part filters, 25-item pages, 20-word sessions, flashcard, multiple choice, listen-and-choose, dictation, matching, example-based fill in the blank, local browser speech synthesis (UK/US, available voices vary). SRS grades schedule 10 minutes, 1 day, then 1/3/7/14/30 days. Progress uses existing account state. Draft IPA, topic/level suggestions and missing examples must be reviewed. Word-form mode is not yet implemented.
+- Run `npm test` for shared rule tests. Admin import and browser voice availability should be tested locally before merging this branch.
