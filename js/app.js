@@ -377,7 +377,7 @@ function renderSession() {
   const picked = session.answers[q.id];
   let html = '<h2>' + (session.kind === "full" ? "Đề thử từ bộ câu mẫu" : session.kind === "placement" ? "Test đầu vào (mẫu)" : session.kind === "mini" ? "Mini Test (mẫu)" : "Part " + session.part + " — " + (isPractice ? "Chế độ luyện" : "Chế độ thi")) + '</h2>';
   if (session.kind === "full") html += '<div id="timerBox" class="timer">⏱ Đang tính thời gian</div>';
-  html += '<div class="notice">Câu mẫu — chờ dữ liệu thật. ' + (isPractice ? "Chế độ luyện: chọn đáp án sẽ thấy đúng/sai và giải thích ngay." : "Chế độ thi: làm hết rồi mới xem kết quả.") + '</div>';
+  html += '<div class="notice">' + (q.setId ? 'Bộ đề đã xuất bản. ' : 'Câu mẫu — chờ dữ liệu thật. ') + '' + (isPractice ? "Chế độ luyện: chọn đáp án sẽ thấy đúng/sai và giải thích ngay." : "Chế độ thi: làm hết rồi mới xem kết quả.") + '</div>';
   // Bảng số câu
   html += '<div class="palette">' + session.questions.map((qq, i) =>
     '<button class="' + (session.answers[qq.id] !== undefined ? "done " : "") + (session.flagged[qq.id] ? "flagged" : "") + '" onclick="jumpTo(' + i + ')">' + (i + 1) + "</button>").join("") + "</div>";
@@ -389,7 +389,7 @@ function renderSession() {
   html += "<p><b>" + esc(q.question) + "</b></p>";
   // Audio mẫu: giọng máy đọc transcript (ghi rõ là mẫu, chưa có mp3 thật)
   if (q.part <= 4) {
-    html += '<div class="audio-box"><button class="btn btn-ghost btn-sm" onclick="playSample(' + q.id + ')">▶ Nghe mẫu</button>' +
+    html += '<div class="audio-box"><button class="btn btn-ghost btn-sm" onclick="playSample(' + q.id + ')">▶ ' + (q.audio ? 'Nghe audio' : 'Nghe mẫu') + '</button>' +
       '<label style="margin:0">Tốc độ <select id="speedSel" onchange="state.settings.audioSpeed=parseFloat(this.value);saveState()">' +
       [0.75, 1, 1.25].map(s => '<option value="' + s + '"' + (state.settings.audioSpeed === s ? " selected" : "") + ">" + s + "x</option>").join("") + "</select></label>" +
       '<span class="muted">' + (q.audio ? 'Phát file nghe của câu này.' : 'Giọng máy đọc transcript mẫu; chưa có MP3.') + '</span></div>';

@@ -47,7 +47,7 @@ Mục tiêu mặc định là **700+**. Số mục tiêu hiện trên trang ch�
 
 ## Giới hạn hiện tại
 
-Backend này chạy **trên máy của bạn**. Đã có tài khoản học viên lưu tiến độ riêng nhưng chưa có xác thực email, quên mật khẩu, đồng bộ đa máy qua Internet hay dịch vụ lưu file online. Mật khẩu quản trị chỉ dành cho một người và sẽ hết hiệu lực đăng nhập khi server khởi động lại. File nghe/ảnh phải là dữ liệu bạn có quyền sử dụng. Chưa có trình sửa câu sau khi lưu: có thể xóa và tạo lại. File đã tải lên không bị xóa tự động khi xóa câu, có thể dọn thủ công trong thư mục assets.
+Backend này chạy **trên máy của bạn**. Đã có tài khoản học viên lưu tiến độ riêng nhưng chưa có xác thực email, quên mật khẩu, đồng bộ đa máy qua Internet hay dịch vụ lưu file online. Mật khẩu quản trị chỉ dành cho một người và sẽ hết hiệu lực đăng nhập khi server khởi động lại. File nghe/ảnh phải là dữ liệu bạn có quyền sử dụng. Có thể sửa câu đã lưu trực tiếp trên Admin. File đã tải lên không bị xóa tự động khi xóa câu, có thể dọn thủ công trong thư mục assets.
 
 ## Màn học mới và quản trị từ vựng
 
@@ -55,3 +55,7 @@ Backend này chạy **trên máy của bạn**. Đã có tài khoản học viê
 - **Từ vựng:** chọn bộ từ theo chủ đề, lật flashcard bằng chuột hoặc Enter/Space, tự đánh giá nhớ/chưa nhớ và chọn từ từ danh sách bên cạnh. Bộ mẫu có ít từ để thử giao diện; bộ thật nhập trong trang quản trị.
 - **Lý thuyết:** chọn nhóm bên trái, tìm bài và chỉ mở một bài tại một thời điểm.
 - **Quản trị bộ từ:** mở `http://localhost:3002/admin.html`, chọn **Bộ từ**, tạo bộ (có thể dán đường dẫn ảnh bìa đã tải lên ở tab Ảnh & audio), chọn bộ, thêm/sửa/xóa từng từ và bấm **Xuất bản**. Bộ nháp chỉ admin xem; khi xuất bản, học viên đã đăng nhập mới lấy được nội dung qua API. Ảnh bìa có dạng `assets/images/tên-file`. Dữ liệu nằm trong `storage/content.json`, hãy sao lưu cùng thư mục `assets`.
+
+## Admin V2 – đợt 1
+
+Yêu cầu Node.js từ 22.13.0 (khuyến nghị Node 24 LTS). Trang admin có bộ đếm nội dung, tìm kiếm bộ đề, chọn Part 1–7, lọc câu, sửa câu mà không đổi ID, nhân bản đề thành bản nháp, xem trước đáp án, thư viện học liệu và tải file trực tiếp. Part 2 nhận 3 phương án; câu Part 2 cũ có 4 phương án vẫn được hỗ trợ. Để nhập nhóm câu, bật giữ lại học liệu rồi lưu và thêm câu tiếp theo. Đây là tái sử dụng đường dẫn, chưa phải mô hình nhóm câu riêng. Sao lưu JSON chỉ gồm nội dung, không gồm SQLite tài khoản hoặc file media; sao chép storage và assets khi server đã dừng để sao lưu toàn bộ. Dữ liệu JSON hiện tại được giữ nguyên, chưa chuyển sang SQLite. Chạy `npm test` để kiểm tra API trên thư mục tạm, không dùng dữ liệu thật.

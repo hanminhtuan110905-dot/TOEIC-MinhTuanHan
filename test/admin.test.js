@@ -1,0 +1,35 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const os=require('node:os');
+const path=require('node:path');
+const {spawn}=require('node:child_process');
+const net=require('node:net');
+test('Admin V2: auth, Part 2, edit, duplicate, legacy data and publishing',async t=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'toeic-admin-'));
+ for(const f of ['server.js','auth-store.js'])fs.copyFileSync(path.join(__dirname,'..',f),path.join(dir,f));
+ const socket=net.createServer();await new Promise(resolve=>socket.listen(0,'127.0.0.1',resolve));const port=socket.address().port;await new Promise(resolve=>socket.close(resolve));
+ const child=spawn(process.execPath,['server.js'],{cwd:dir,env:{...process.env,PORT:String(port),ADMIN_PASSWORD:'test-password-123',COOKIE_SECURE:'0'},stdio:['ignore','pipe','pipe']});
+ t.after(async()=>{if(child.exitCode===null){child.kill();await new Promise(resolve=>child.once('exit',resolve));}fs.rmSync(dir,{recursive:true,force:true});});
+ await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(Error('Server did not start')),10000);child.stdout.on('data',b=>{if(String(b).includes('MinhtuanHanToeic:')){clearTimeout(timeout);resolve();}});child.once('exit',code=>{clearTimeout(timeout);reject(Error('Server exited '+code));});});
+ const base='http://127.0.0.1:'+port;let cookie='';
+ async function api(url,method='GET',body){const r=await fetch(base+'/api/'+url,{method,headers:{'content-type':'application/json',cookie},body:body===undefined?undefined:JSON.stringify(body)});return {status:r.status,value:await r.json(),cookie:r.headers.get('set-cookie')};}
+ assert.equal((await api('admin/content')).status,401);
+ const login=await api('admin/login','POST',{password:'test-password-123'});assert.equal(login.status,200);cookie=login.cookie.split(';')[0];
+ const set=(await api('admin/sets','POST',{title:'Part 2 test',level:'Beginner'})).value;
+ assert.equal((await api('admin/sets/'+set.id,'PATCH',{published:true})).status,400);
+ const payload={setId:set.id,part:2,question:'Where?',options:['A','B','C'],answer:1};
+ assert.equal((await api('admin/questions','POST',{...payload,answer:3})).status,400);
+ const added=await api('admin/questions','POST',payload);assert.equal(added.status,201);
+ const q=added.value;
+ const legacy=await api('admin/questions','POST',{...payload,options:['A','B','C','D'],answer:3});assert.equal(legacy.status,201);
+ const edit=await api('admin/questions/'+q.id,'PATCH',{question:'When?',answer:2});assert.equal(edit.status,200);assert.equal(edit.value.id,q.id);
+ const copy=await api('admin/sets/duplicate','POST',{id:set.id});assert.equal(copy.status,201);assert.equal(copy.value.published,false);
+ assert.equal((await api('admin/sets/'+set.id,'PATCH',{published:true})).status,200);
+ const data=(await api('admin/content')).value;assert.equal(data.questions.length,4);assert.equal(data.questions.find(x=>x.id===q.id).question,'When?');assert.equal(new Set(data.questions.map(x=>x.id)).size,4);
+ assert.equal((await api('admin/media')).status,200);
+ const student=await api('auth/register','POST',{email:'test@example.com',password:'student-password-123'});assert.equal(student.status,201);cookie=student.cookie.split(';')[0];
+ const published=await api('content');assert.equal(published.value.questions.length,2);assert.ok(published.value.questions.every(x=>!Object.hasOwn(x,'answer')));
+ assert.equal((await api('admin/content')).status,401);
+});
