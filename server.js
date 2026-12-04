@@ -3,6 +3,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const auth = require('./auth-store');
 const root = __dirname;
 const store = path.join(root, 'storage');
 const media = path.join(root, 'assets');
@@ -14,20 +15,52 @@ fs.mkdirSync(store,{recursive:true});
 for (const dir of ['audio','images']) fs.mkdirSync(path.join(media,dir),{recursive:true});
 if (!fs.existsSync(db)) fs.writeFileSync(db, JSON.stringify({sets:[],questions:[]},null,2));
 const secret=crypto.randomBytes(32);
+const attempts=new Map();
+function limited(key, max=8, span=15*60*1000){const now=Date.now(), a=attempts.get(key)||[];const active=a.filter(t=>now-t<span);active.push(now);attempts.set(key,active);return active.length>max;}
+function cookies(req){return Object.fromEntries((req.headers.cookie||'').split(';').map(x=>x.trim().split('=').slice(0,2)).filter(x=>x.length===2));}
+function setCookie(res,key,value,maxAge){res.setHeader('Set-Cookie',key+'='+value+'; Path=/; HttpOnly; SameSite=Strict; Max-Age='+maxAge+(process.env.COOKIE_SECURE==='1'?'; Secure':''));}
+function sameOrigin(req){const origin=req.headers.origin;if(!origin)return true;try{return new URL(origin).host===req.headers.host;}catch{return false;}}
 const read=()=>JSON.parse(fs.readFileSync(db,'utf8'));
 function write(data){const tmp=db+'.tmp';fs.writeFileSync(tmp,JSON.stringify(data,null,2));fs.renameSync(tmp,db);}
-function reply(res,code,value){res.writeHead(code,{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});res.end(JSON.stringify(value));}
+function reply(res,code,value){res.writeHead(code,{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'same-origin','x-frame-options':'DENY'});res.end(JSON.stringify(value));}
 function body(req,limit=22*1024*1024){return new Promise((resolve,reject)=>{let chunks=[],n=0;req.on('data',c=>{n+=c.length;if(n>limit){reject(Error('Request too large'));req.destroy();}else chunks.push(c)});req.on('end',()=>{try{resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')))}catch{reject(Error('Invalid JSON'))}});req.on('error',reject)});}
 function token(){const exp=Date.now()+8*3600000;const sig=crypto.createHmac('sha256',secret).update(String(exp)).digest('hex');return `${exp}.${sig}`;}
-function authorized(req){const raw=(req.headers.authorization||'').replace(/^Bearer /,'');const [exp,sig]=raw.split('.');if(!exp||!sig||Number(exp)<Date.now())return false;const expected=crypto.createHmac('sha256',secret).update(exp).digest('hex');return sig.length===expected.length&&crypto.timingSafeEqual(Buffer.from(sig),Buffer.from(expected));}
+function authorized(req){const raw=cookies(req).toeic_admin||'';const [exp,sig]=raw.split('.');if(!exp||!sig||Number(exp)<Date.now())return false;const expected=crypto.createHmac('sha256',secret).update(exp).digest('hex');return sig.length===expected.length&&crypto.timingSafeEqual(Buffer.from(sig),Buffer.from(expected));}
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.mp3':'audio/mpeg','.ogg':'audio/ogg','.wav':'audio/wav','.json':'application/json; charset=utf-8'};
-function serve(req,res,url){let name=decodeURIComponent(url.pathname==='/'?'/index.html':url.pathname);const full=path.resolve(root,'.'+name);if(!full.startsWith(root+path.sep)||full.startsWith(store+path.sep))return reply(res,404,{error:'Not found'});fs.readFile(full,(e,data)=>{if(e)return reply(res,404,{error:'Not found'});res.writeHead(200,{'content-type':types[path.extname(full)]||'application/octet-stream','x-content-type-options':'nosniff','cache-control':'no-cache'});res.end(data)});}
+function serve(req,res,url){let name=decodeURIComponent(url.pathname==='/'?'/index.html':url.pathname);if(name.startsWith('/assets/audio/')||name.startsWith('/assets/images/')){const d=read();if(!authorized(req)&&!d.questions.some(q=>d.sets.some(s=>s.id===q.setId&&s.published)&&(('/'+q.image)===name||('/'+q.audio)===name)))return reply(res,404,{error:'Not found'});}const full=path.resolve(root,'.'+name);if(!full.startsWith(root+path.sep)||full.startsWith(store+path.sep)||path.basename(full).startsWith('.')||['server.js','auth-store.js'].includes(path.basename(full)))return reply(res,404,{error:'Not found'});fs.readFile(full,(e,data)=>{if(e)return reply(res,404,{error:'Not found'});res.writeHead(200,{'content-type':types[path.extname(full)]||'application/octet-stream','x-content-type-options':'nosniff','referrer-policy':'same-origin','x-frame-options':'DENY','cache-control':'no-cache'});res.end(data)});}
 function validQuestion(q,sets){return q&&Number.isInteger(q.part)&&q.part>=1&&q.part<=7&&typeof q.question==='string'&&q.question.trim().length>0&&Array.isArray(q.options)&&q.options.length===4&&q.options.every(v=>typeof v==='string'&&v.trim())&&Number.isInteger(q.answer)&&q.answer>=0&&q.answer<4&&sets.some(s=>s.id===q.setId);}
 const safeText=v=>typeof v==='string'?v.trim().slice(0,10000):'';
 const server=http.createServer(async(req,res)=>{try{
  const url=new URL(req.url,'http://localhost');
- if(url.pathname==='/api/content'&&req.method==='GET'){const d=read();return reply(res,200,{sets:d.sets.filter(s=>s.published),questions:d.questions.filter(q=>d.sets.some(s=>s.id===q.setId&&s.published))});}
- if(url.pathname==='/api/admin/login'&&req.method==='POST'){const b=await body(req,1024);const a=Buffer.from(String(b.password||'')),c=Buffer.from(password);if(a.length===c.length&&crypto.timingSafeEqual(a,c))return reply(res,200,{token:token()});return reply(res,401,{error:'Sai mật khẩu'});}
+ if(req.method!=='GET'&&!sameOrigin(req))return reply(res,403,{error:'Origin không hợp lệ'});
+ const user=auth.currentUser(cookies(req).toeic_user);
+ if(url.pathname==='/api/auth/me'&&req.method==='GET')return reply(res,200,{user:user?{id:user.id,email:user.email}:null,state:user?auth.readState(user.id):null});
+ if(url.pathname==='/api/auth/register'&&req.method==='POST'){
+   if(limited('register:'+req.socket.remoteAddress,5,3600000))return reply(res,429,{error:'Thử lại sau'});
+   const b=await body(req,4096);let account;try{account=auth.register(b.email,b.password)}catch(e){return reply(res,400,{error:e.message.includes('UNIQUE')?'Email đã được sử dụng':e.message})}
+   setCookie(res,'toeic_user',auth.createSession(account),7*86400);return reply(res,201,{user:account});
+ }
+ if(url.pathname==='/api/auth/login'&&req.method==='POST'){
+   if(limited('login:'+req.socket.remoteAddress,12))return reply(res,429,{error:'Thử lại sau 15 phút'});
+   const b=await body(req,4096);const account=auth.login(b.email,b.password);
+   if(!account)return reply(res,401,{error:'Email hoặc mật khẩu không đúng'});
+   setCookie(res,'toeic_user',auth.createSession(account),7*86400);return reply(res,200,{user:account,state:auth.readState(account.id)});
+ }
+ if(url.pathname==='/api/auth/logout'&&req.method==='POST'){auth.logout(cookies(req).toeic_user);setCookie(res,'toeic_user','',0);return reply(res,200,{ok:true});}
+ if(url.pathname==='/api/user/state'&&req.method==='PUT'){
+   if(!user)return reply(res,401,{error:'Cần đăng nhập'});
+   const b=await body(req,512*1024);if(!b||typeof b!=='object'||Array.isArray(b))return reply(res,400,{error:'Dữ liệu không hợp lệ'});
+   const allowed=['profile','settings','streak','xp','questionsDone','lastScore','errors','vocabState','myVocab','attempts','roadmap','theoryDone','lastActivityDate','activeSession'];const clean=Object.fromEntries(allowed.filter(k=>Object.hasOwn(b,k)).map(k=>[k,b[k]]));auth.saveState(user.id,clean);return reply(res,200,{ok:true});
+ }
+ if(url.pathname==='/api/content'&&req.method==='GET'){if(!user)return reply(res,401,{error:'Cần đăng nhập'});const d=read();return reply(res,200,{sets:d.sets.filter(s=>s.published),questions:d.questions.filter(q=>d.sets.some(s=>s.id===q.setId&&s.published)).map(({answer,explanation,transcript,...q})=>q)});}
+ if(url.pathname==='/api/grade'&&req.method==='POST'){if(!user)return reply(res,401,{error:'Cần đăng nhập'});
+   if(limited('grade:'+req.socket.remoteAddress,60,3600000))return reply(res,429,{error:'Vượt giới hạn chấm bài'});
+   const b=await body(req,48*1024);if(!Array.isArray(b.ids)||b.ids.length>200||new Set(b.ids).size!==b.ids.length)return reply(res,400,{error:'Danh sách câu không hợp lệ'});
+   const d=read();const result=b.ids.map(id=>{const q=d.questions.find(q=>q.id===id&&d.sets.some(s=>s.id===q.setId&&s.published));return q?{id,answer:q.answer,explanation:q.explanation,transcript:q.transcript}:null});if(result.some(x=>!x))return reply(res,400,{error:'Câu hỏi chưa được xuất bản'});return reply(res,200,{result});
+ }
+
+ if(url.pathname==='/api/admin/login'&&req.method==='POST'){if(limited('admin:'+req.socket.remoteAddress,8))return reply(res,429,{error:'Thử lại sau 15 phút'});const b=await body(req,1024);const a=Buffer.from(String(b.password||'')),c=Buffer.from(password);if(a.length===c.length&&crypto.timingSafeEqual(a,c)){setCookie(res,'toeic_admin',token(),8*3600);return reply(res,200,{ok:true});}return reply(res,401,{error:'Sai mật khẩu'});}
+ if(url.pathname==='/api/admin/logout'&&req.method==='POST'){setCookie(res,'toeic_admin','',0);return reply(res,200,{ok:true});}
  if(!url.pathname.startsWith('/api/'))return serve(req,res,url);
  if(!url.pathname.startsWith('/api/admin/')||!authorized(req))return reply(res,401,{error:'Cần đăng nhập quản trị'});
  const d=read();
