@@ -1,24 +1,42 @@
-# MinhtuanHanToeic — bản giao diện trắng đỏ
+# MinhtuanHanToeic — trang học và quản trị nội dung
 
-Dự án HTML, CSS, JavaScript tĩnh phát triển từ TOEIC Mới mà bạn gửi. Chưa có tài khoản hay máy chủ.
+Đây là bản dự án dựa trên mã TOEIC Mới mà bạn gửi, giao diện trắng đỏ. Backend Node.js lưu bộ đề và câu hỏi vào `storage/content.json`, ảnh/audio vào `assets/images` và `assets/audio`. Không cần cài thêm gói npm.
 
-## Xem thử
+## Chạy trên Windows (PowerShell)
 
-Mở `index.html` trực tiếp bằng Chrome. Nếu sửa code, mở nguyên thư mục bằng VS Code và dùng Live Server, hoặc chạy `python -m http.server 8000` trong thư mục dự án rồi vào `http://localhost:8000`.
+Mở thư mục dự án trong VS Code, mở Terminal và chạy:
 
-## Các màn đã có
+```powershell
+$env:ADMIN_PASSWORD = 'ChonMatKhauRiengTu12KyTu'
+npm start
+```
 
-Trang chủ, hồ sơ/mục tiêu, dashboard, luyện Part 1–7, bài thử từ bộ mẫu, test đầu vào, lý thuyết, từ vựng/flashcard, sổ lỗi sai, lộ trình, thống kê, cài đặt và nhập câu hỏi. Menu `Thêm` gom các mục ít dùng; điện thoại có menu riêng.
+Mở `http://localhost:3002` để học, `http://localhost:3002/admin.html` để quản trị. Nhập đúng mật khẩu đã đặt ở lệnh trên. Nếu cổng 3002 đang dùng, đặt `$env:PORT = '3003'` trước `npm start` và dùng cổng mới. Dừng server bằng Ctrl+C. Mật khẩu là biến môi trường của lần chạy; có thể đặt lại mật khẩu khác khi khởi động, không lưu trong mã nguồn.
 
-Bản này có 16 câu mẫu, 8 từ và 21 bài lý thuyết. Bài thử dùng câu **không trùng**, chấm theo tỉ lệ đúng, không giả là đề 200 câu hay quy đổi ra điểm TOEIC. Bài chưa nộp được lưu trong trình duyệt: trở lại mục Luyện tập hoặc Dashboard để tiếp tục. Dữ liệu chỉ lưu trên máy/trình duyệt này; xóa dữ liệu trang sẽ mất tiến độ.
+Không mở `index.html` bằng cách nhấp đúp nếu muốn dùng dữ liệu được quản trị; cách đó chỉ chạy 16 câu mẫu ở trình duyệt.
 
-## Nạp nội dung thật
+## Quy trình nhập nội dung
 
-- Câu hỏi mẫu nằm trong `js/data.js`. Có thể thêm câu qua màn Admin; câu nhập ở đó được lưu trong trình duyệt, không ghi ngược vào file. `data/questions.json` là bản tham khảo để biên tập, không tự tải lúc chạy.
-- Để thêm âm thanh, chép MP3 vào `assets/audio/` rồi thêm `audio: "assets/audio/part1-01.mp3"` vào câu tương ứng trong `js/data.js`. Khi chưa có trường này, nút Nghe dùng giọng máy đọc transcript.
-- Để thêm ảnh Part 1, chép vào `assets/images/` rồi thêm `image: "assets/images/part1-01.jpg"` vào câu. Chưa có ảnh thì màn luyện hiển thị chỗ trống rõ ràng.
-- Mỗi câu phải có `id` duy nhất, `part` từ 1 đến 7, `question`, `options` đúng 4 đáp án, `answer` từ 0 đến 3 và `explanation`. Tránh dùng ID trùng khi nhập JSON từ Admin.
+1. Mở trang quản trị, tạo bộ đề như `Beginner – Đề 01`. Bộ đề ban đầu là **bản nháp**.
+2. Tải ảnh và MP3 trong tab **Ảnh & audio**, sao chép đường dẫn nhận được.
+3. Thêm từng câu hoặc dán mảng JSON trong tab **Nhập JSON**. Mỗi câu có `part` (1–7), `question`, `options` (4 chuỗi), `answer` (0=A, 1=B, 2=C, 3=D), `explanation`; thêm `transcript`, `passage`, `image`, `audio` khi cần. Đường dẫn media vừa tải có dạng `assets/images/...` hoặc `assets/audio/...`.
+4. Kiểm tra câu, đáp án và học liệu. Bấm **Xuất bản bộ đề** để câu xuất hiện ở mục Luyện tập. Có thể ẩn lại. Xóa bộ đề sẽ xóa tất cả câu thuộc bộ đề đó.
+5. Lưu một bản sao thư mục `storage` và `assets` định kỳ, nhất là trước khi sửa/xóa nhiều câu.
 
-## Cần phát triển tiếp
+Ví dụ JSON:
 
-Cần nạp bộ đề/ảnh/audio có quyền sử dụng, tài khoản + cơ sở dữ liệu để đồng bộ giữa thiết bị, kiểm tra chất lượng câu hỏi, và chấm điểm theo quy tắc phù hợp trước khi gọi đây là hệ thống thi thử hoàn chỉnh. Shadowing, đăng nhập Google, AI, thanh toán vẫn chỉ là mục dự kiến.
+```json
+[
+  {"part":5,"question":"The report is ___ today.","options":["A. due","B. dues","C. duly","D. duty"],"answer":0,"explanation":"Due nghĩa là đến hạn."}
+]
+```
+
+## Những gì đã làm
+
+- Trang quản trị riêng có đăng nhập bằng mật khẩu, tạo/ẩn/xuất bản/xóa bộ đề, thêm/xóa câu, nhập nhiều câu JSON, tải ảnh và audio.
+- Trang học gọi API để lấy câu từ các bộ đề đã xuất bản. Các câu mẫu của dự án gốc vẫn hiển thị. Bài đang làm và tiến độ lưu trên trình duyệt từng máy.
+- Bài thử chỉ dùng câu khác nhau hiện có, chấm tỉ lệ đúng; chưa quy đổi ra điểm TOEIC 990.
+
+## Giới hạn hiện tại
+
+Backend này chạy **trên máy của bạn**. Chưa có tài khoản người học, cơ sở dữ liệu nhiều người dùng, dịch vụ lưu file online hay triển khai lên Internet. Mật khẩu quản trị chỉ dành cho một người và sẽ hết hiệu lực đăng nhập khi server khởi động lại. File nghe/ảnh phải là dữ liệu bạn có quyền sử dụng. Chưa có trình sửa câu sau khi lưu: có thể xóa và tạo lại. File đã tải lên không bị xóa tự động khi xóa câu, có thể dọn thủ công trong thư mục assets.

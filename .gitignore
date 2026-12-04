@@ -1,0 +1,5 @@
+storage/content.json
+assets/audio/*
+assets/images/*
+!assets/audio/.gitkeep
+!assets/images/.gitkeep
