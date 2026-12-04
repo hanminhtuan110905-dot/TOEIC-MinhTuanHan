@@ -59,3 +59,9 @@ Backend này chạy **trên máy của bạn**. Đã có tài khoản học viê
 ## Admin V2 – đợt 1
 
 Yêu cầu Node.js từ 22.13.0 (khuyến nghị Node 24 LTS). Trang admin có bộ đếm nội dung, tìm kiếm bộ đề, chọn Part 1–7, lọc câu, sửa câu mà không đổi ID, nhân bản đề thành bản nháp, xem trước đáp án, thư viện học liệu và tải file trực tiếp. Part 2 nhận 3 phương án; câu Part 2 cũ có 4 phương án vẫn được hỗ trợ. Để nhập nhóm câu, bật giữ lại học liệu rồi lưu và thêm câu tiếp theo. Đây là tái sử dụng đường dẫn, chưa phải mô hình nhóm câu riêng. Sao lưu JSON chỉ gồm nội dung, không gồm SQLite tài khoản hoặc file media; sao chép storage và assets khi server đã dừng để sao lưu toàn bộ. Dữ liệu JSON hiện tại được giữ nguyên, chưa chuyển sang SQLite. Chạy `npm test` để kiểm tra API trên thư mục tạm, không dùng dữ liệu thật.
+
+## Admin V2 – đợt 2: Exam Builder
+
+Chọn Tổng quan / Exam Builder / Ngân hàng câu hỏi / Nhập hàng loạt / Nhóm câu hỏi / Thư viện / Từ vựng / Sao lưu bằng sidebar. Tạo đề Part, Full Test (200 câu theo cơ cấu chuẩn) hoặc Mini Test (chọn số câu mỗi Part). Đề mới lưu nháp khi chưa có audio; trước khi xuất bản kiểm tra số câu, phương án, file nghe, ảnh Part 1, đoạn đọc và số câu theo nhóm. Với đề mới phải ẩn đề trước khi sửa câu hoặc nhóm. Đề tự do cũ giữ hành vi tương thích.
+
+Nhóm Part 3/4/6/7: tạo nhóm trong menu Nhóm câu hỏi, nhập học liệu một lần; chọn nhóm khi thêm câu. Có thể tải audio vào nhóm sau. Khi xuất bản, hệ thống ghép học liệu nhóm vào câu hỏi cho học viên. Chọn Nhập hàng loạt để tải mẫu CSV mở trong Excel (không phải file .xlsx), kiểm tra JSON trước khi nhập. Full Test/Mini Test đã xuất bản hiện trong Thi thử. Điểm hiện vẫn là tỷ lệ đúng, chưa quy đổi 990. Chưa chuyển SQLite nội dung, chưa có OCR PDF/Word, quản trị bài giảng/học viên hoặc báo cáo; không cần audio thật để kiểm tra khung.

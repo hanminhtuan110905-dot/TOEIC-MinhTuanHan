@@ -8,6 +8,7 @@ const {spawn}=require('node:child_process');
 const net=require('node:net');
 test('Admin V2: auth, Part 2, edit, duplicate, legacy data and publishing',async t=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'toeic-admin-'));
+ fs.mkdirSync(path.join(dir,'js'));fs.copyFileSync(path.join(__dirname,'..','js','exam-rules.js'),path.join(dir,'js','exam-rules.js'));
  for(const f of ['server.js','auth-store.js'])fs.copyFileSync(path.join(__dirname,'..',f),path.join(dir,f));
  const socket=net.createServer();await new Promise(resolve=>socket.listen(0,'127.0.0.1',resolve));const port=socket.address().port;await new Promise(resolve=>socket.close(resolve));
  const child=spawn(process.execPath,['server.js'],{cwd:dir,env:{...process.env,PORT:String(port),ADMIN_PASSWORD:'test-password-123',COOKIE_SECURE:'0'},stdio:['ignore','pipe','pipe']});
@@ -29,6 +30,20 @@ test('Admin V2: auth, Part 2, edit, duplicate, legacy data and publishing',async
  assert.equal((await api('admin/sets/'+set.id,'PATCH',{published:true})).status,200);
  const data=(await api('admin/content')).value;assert.equal(data.questions.length,4);assert.equal(data.questions.find(x=>x.id===q.id).question,'When?');assert.equal(new Set(data.questions.map(x=>x.id)).size,4);
  assert.equal((await api('admin/media')).status,200);
+ const typed=(await api('admin/sets','POST',{title:'Listening draft',kind:'part',part:2,target:1})).value;
+ assert.equal((await api('admin/questions','POST',{...payload,setId:typed.id})).status,201);
+ assert.equal((await api('admin/sets/'+typed.id,'PATCH',{published:true})).status,400);
+ assert.ok((await api('admin/review?setId='+typed.id)).value.issues.some(x=>x.includes('Thiếu file nghe')));
+ const reading=(await api('admin/sets','POST',{title:'Reading',kind:'part',part:5,target:1})).value;
+ const rq=(await api('admin/questions','POST',{...payload,setId:reading.id,part:5,options:['A','B','C','D']})).value;
+ assert.equal((await api('admin/sets/'+reading.id,'PATCH',{published:true})).status,200);
+ assert.equal((await api('admin/questions/'+rq.id,'PATCH',{question:'Changed'})).status,409);
+ await api('admin/sets/'+reading.id,'PATCH',{published:false});
+ const groupSet=(await api('admin/sets','POST',{title:'Group',kind:'part',part:6,target:4})).value;
+ const group=(await api('admin/groups','POST',{setId:groupSet.id,part:6,title:'Text 1',passage:'Shared reading'})).value;
+ for(let i=0;i<4;i++)assert.equal((await api('admin/questions','POST',{...payload,setId:groupSet.id,part:6,options:['A','B','C','D'],groupId:group.id})).status,201);
+ assert.equal((await api('admin/sets/'+groupSet.id,'PATCH',{published:true})).status,200);
+ await api('admin/sets/'+groupSet.id,'PATCH',{published:false});
  const student=await api('auth/register','POST',{email:'test@example.com',password:'student-password-123'});assert.equal(student.status,201);cookie=student.cookie.split(';')[0];
  const published=await api('content');assert.equal(published.value.questions.length,2);assert.ok(published.value.questions.every(x=>!Object.hasOwn(x,'answer')));
  assert.equal((await api('admin/content')).status,401);

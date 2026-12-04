@@ -218,7 +218,7 @@ function renderView(view) {
   else if (view === "placement") v.innerHTML = viewPlacement();
   else if (view === "dashboard") v.innerHTML = viewDashboard();
   else if (view === "practice") v.innerHTML = viewPracticeMenu();
-  else if (view === "mock") startSession("full"); // thi thử mở thẳng phiên làm bài
+  else if (view === "mock") v.innerHTML = viewMockLibrary();
   else if (view === "vocab") v.innerHTML = viewVocab();
   else if (view === "theory") v.innerHTML = viewTheory();
   else if (view === "errors") v.innerHTML = viewErrors();
@@ -282,7 +282,7 @@ let session = null;
 function persistSession() {
   if (!session) return;
   const saved = {
-    kind: session.kind, part: session.part, ids: session.questions.map(q => q.id),
+    kind: session.kind, part: session.part, setId:session.setId||null, ids: session.questions.map(q => q.id),
     answers: session.answers, flagged: session.flagged, idx: session.idx,
     startTime: session.startTime, timeLimit: session.timeLimit, errorMode: session.errorMode || false
   };
@@ -339,15 +339,16 @@ function viewPracticeMenu() {
 function startSession(kind, part, setId) {
   let qs = allQuestions().slice();
   if (kind === "practice" || kind === "exam") qs = qs.filter(q => q.part === part && (setId === undefined || (q.setId||null) === setId));
+  if ((kind === "full" || kind === "mini") && setId) qs = qs.filter(q=>q.setId===setId).sort((a,b)=>a.part-b.part);
   if (kind === "placement") qs = qs.slice(0, 6);
-  if (kind === "mini") qs = qs.slice(0, 8);
+  if (kind === "mini" && !setId) qs = qs.slice(0, 8);
   if (kind === "full") qs = qs.slice(0, 200);
   if (session && !confirm("Bạn đang có bài chưa nộp. Bắt đầu bài mới sẽ bỏ bài đó. Tiếp tục?")) { resumeSession(); return; }
   if (!qs.length) { alert("Part này chưa có câu hỏi."); return; }
-  session = { kind, part: part || 0, questions: qs, answers: {}, flagged: {}, idx: 0, startTime: Date.now(), timeLimit: kind === "full" ? (qs.length === 200 ? 120 : 20) * 60 : 0 };
+  session = { kind, part: part || 0, questions: qs, answers: {}, flagged: {}, idx: 0, startTime: Date.now(), setId: setId||null, timeLimit: kind === "full" ? (qs.length === 200 ? 120 : 20) * 60 : kind === "mini" && setId ? Math.max(1,Math.ceil(qs.length*.6))*60 : 0 };
   persistSession();
   renderSession();
-  if (kind === "full") startTimer();
+  if (session.timeLimit) startTimer();
 }
 
 // Đồng hồ đếm ngược cho Full Test (A5)
@@ -375,8 +376,8 @@ function renderSession() {
   const q = session.questions[session.idx];
   const isPractice = session.kind === "practice";
   const picked = session.answers[q.id];
-  let html = '<h2>' + (session.kind === "full" ? "Đề thử từ bộ câu mẫu" : session.kind === "placement" ? "Test đầu vào (mẫu)" : session.kind === "mini" ? "Mini Test (mẫu)" : "Part " + session.part + " — " + (isPractice ? "Chế độ luyện" : "Chế độ thi")) + '</h2>';
-  if (session.kind === "full") html += '<div id="timerBox" class="timer">⏱ Đang tính thời gian</div>';
+  let html = '<h2>' + (session.kind === "full" ? (session.setId ? esc(publishedSets.find(s=>s.id===session.setId)?.title||"Full Test") : "Đề thử từ câu hiện có") : session.kind === "placement" ? "Test đầu vào (mẫu)" : session.kind === "mini" ? (session.setId ? esc(publishedSets.find(s=>s.id===session.setId)?.title||"Mini Test") : "Mini Test (mẫu)") : "Part " + session.part + " — " + (isPractice ? "Chế độ luyện" : "Chế độ thi")) + '</h2>';
+  if (session.timeLimit) html += '<div id="timerBox" class="timer">⏱ Đang tính thời gian</div>';
   html += '<div class="notice">' + (q.setId ? 'Bộ đề đã xuất bản. ' : 'Câu mẫu — chờ dữ liệu thật. ') + '' + (isPractice ? "Chế độ luyện: chọn đáp án sẽ thấy đúng/sai và giải thích ngay." : "Chế độ thi: làm hết rồi mới xem kết quả.") + '</div>';
   // Bảng số câu
   html += '<div class="palette">' + session.questions.map((qq, i) =>
@@ -679,3 +680,6 @@ initLanding();
 updateAccountButton();
 loadAccount();
 loadPublishedQuestions();
+
+function viewMockLibrary(){const sets=publishedSets.filter(s=>['full','mini'].includes(s.kind));return '<div class="study-header"><span class="eyebrow">TOEIC TEST CENTER</span><h2>Thi thử TOEIC</h2><p>Chọn đề đã xuất bản. Đề mẫu chỉ dùng để thử giao diện.</p></div>'+ (sets.length?sets.map(s=>{const n=allQuestions().filter(q=>q.setId===s.id).length;return '<article class="panel"><span class="badge">'+(s.kind==='full'?'Full Test':'Mini Test')+'</span><h3>'+esc(s.title)+'</h3><p>'+n+' câu · '+esc(s.level||'')+'</p><button class="btn btn-primary" data-exam-id="'+esc(s.id)+'" onclick="beginPublishedExam(this.dataset.examId)">Bắt đầu thi →</button></article>';}).join(''):'<div class="panel">Chưa có Full Test hoặc Mini Test đã xuất bản.</div>')+'<div class="panel"><h3>Thử giao diện bằng câu hiện có</h3><button class="btn btn-ghost" onclick="startSession(\'mini\')">Mini Test mẫu</button></div>';}
+function beginPublishedExam(id){const s=publishedSets.find(s=>s.id===id);if(s&&['full','mini'].includes(s.kind))startSession(s.kind,0,s.id);}
