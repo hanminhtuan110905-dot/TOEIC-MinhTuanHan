@@ -18,11 +18,30 @@ function loadState() {
   try { return JSON.parse(localStorage.getItem(LS_KEY)) || {}; }
   catch (e) { return {}; }
 }
-function saveState() { localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+let account = null, saveQueue = Promise.resolve();
+function saveState() {
+  if (!account) { localStorage.setItem(LS_KEY, JSON.stringify(state)); return; }
+  const snapshot = JSON.stringify(state);
+  saveQueue = saveQueue.catch(()=>{}).then(async()=>{
+    const r = await fetch('/api/user/state',{method:'PUT',headers:{'content-type':'application/json'},body:snapshot});
+    if (!r.ok) throw Error('Không lưu được tiến độ');
+  });
+}
+async function loadAccount() {
+  try {
+    const r=await fetch('/api/auth/me'); if(!r.ok)return;
+    const data=await r.json();
+    if(data.user){account=data.user;state=Object.assign(defaultState(),data.state||{});session=null;localStorage.removeItem(LS_KEY);restoreSession();updateHero();updateAccountButton();if(currentView!=='home')renderView(currentView);}
+  } catch(e) { /* file:// runs sample only */ }
+}
+function updateAccountButton(){const b=document.getElementById('accountBtn');if(b)b.textContent=account?(state.profile.name||'Hồ sơ'):'Đăng nhập';}
+function openAccount(){if(account)go('profile');else location.href='auth.html';}
+async function logoutAccount(){try{await saveQueue;}catch(e){alert('Tiến độ chưa lưu được; thử lại khi server hoạt động.');return;}await fetch('/api/auth/logout',{method:'POST'});account=null;localStorage.removeItem(LS_KEY);localStorage.removeItem(SESSION_KEY);location.href='index.html';}
+
 
 // Dữ liệu mặc định khi mở lần đầu (giống ảnh chụp: streak 1, đã làm 2 câu)
-let state = Object.assign({
-  profile: { name: "Bạn học", target: 650, examDate: "", dailyMinutes: 30, reminder: "20:00" },
+function defaultState() { return {
+  profile: { name: "Bạn học", target: 700, examDate: "", dailyMinutes: 30, reminder: "20:00" },
   settings: { theme: "light", fontSize: 16, audioSpeed: 1 },
   streak: 0, xp: 0, questionsDone: 0, lastScore: null,
   errors: [],          // {qid, correctStreak, note}
@@ -34,7 +53,9 @@ let state = Object.assign({
   reports: [],         // báo lỗi câu hỏi
   customQuestions: [], // câu admin thêm (gộp với mẫu)
   lastActivityDate: ""
-}, loadState());
+}; }
+let state = Object.assign(defaultState(),loadState());
+if(state.profile?.target===650) { state.profile.target=700; localStorage.setItem(LS_KEY,JSON.stringify(state)); }
 
 // Gộp câu mẫu + câu admin thêm
 let publishedQuestions = [];
@@ -42,7 +63,7 @@ function allQuestions() { return SAMPLE_QUESTIONS.concat(publishedQuestions, sta
 async function loadPublishedQuestions() {
   try {
     const res = await fetch('/api/content');
-    if (!res.ok) return;
+    if (!res.ok) { restoreSession(); return; }
     const data = await res.json();
     publishedQuestions = Array.isArray(data.questions) ? data.questions : [];
     restoreSession();
@@ -108,7 +129,7 @@ function applyTheme() {
 function updateHero() {
   const p = state.profile, d = daysToExam();
   document.getElementById("heroSub").textContent =
-    "Mục tiêu " + p.target + " điểm · " + (d === null ? "Chưa đặt ngày thi — đặt ở mục Cài đặt để app đếm ngược và dựng lộ trình." : (d >= 0 ? "Còn " + d + " ngày đến ngày thi." : "Đã qua ngày thi " + Math.abs(d) + " ngày."));
+    "Mục tiêu " + p.target + "+ điểm · " + (d === null ? "Chưa đặt ngày thi — đặt ở mục Cài đặt để app đếm ngược và dựng lộ trình." : (d >= 0 ? "Còn " + d + " ngày đến ngày thi." : "Đã qua ngày thi " + Math.abs(d) + " ngày."));
   document.getElementById("statStreak").textContent = state.streak;
   document.getElementById("streakChip").textContent = state.streak;
   document.getElementById("statScore").textContent = state.lastScore === null ? "—" : state.lastScore;
@@ -211,12 +232,12 @@ function viewProfile() {
   const p = state.profile;
   return '<h2>Hồ sơ &amp; mục tiêu</h2><p class="muted">Đăng nhập Google / thanh toán / AI là khung chờ trong bản tĩnh này — hồ sơ lưu trên máy bạn (localStorage).</p>' +
     '<div class="panel"><label>Tên của bạn</label><input type="text" id="pfName" value="' + esc(p.name) + '">' +
-    '<label>Mục tiêu điểm</label><select id="pfTarget">' + [450, 650, 800, 900].map(t => '<option value="' + t + '"' + (p.target === t ? " selected" : "") + ">" + t + "+</option>").join("") + "</select>" +
+    '<label>Mục tiêu điểm</label><select id="pfTarget">' + [450, 600, 700, 800, 900].map(t => '<option value="' + t + '"' + (p.target === t ? " selected" : "") + ">" + t + "+</option>").join("") + "</select>" +
     '<label>Ngày thi dự kiến</label><input type="date" id="pfDate" value="' + esc(p.examDate) + '">' +
     '<label>Số phút học mỗi ngày</label><input type="number" id="pfMin" value="' + p.dailyMinutes + '" min="5" max="240">' +
     '<label>Giờ nhắc học</label><input type="time" id="pfRem" value="' + esc(p.reminder) + '">' +
     '<p style="margin-top:16px"><button class="btn btn-primary" onclick="saveProfile()">Lưu hồ sơ</button></p></div>' +
-    '<div class="panel"><h3>Thông tin hiện tại</h3><p>Streak: <b>' + state.streak + ' ngày</b> · XP: <b>' + state.xp + '</b> · Câu đã làm: <b>' + state.questionsDone + '</b></p></div>';
+    (account ? '<div class="panel"><button class="btn btn-ghost" onclick="logoutAccount()">Đăng xuất</button></div>' : '<div class="panel">Tiến độ hiện lưu trên trình duyệt. <a href="auth.html">Đăng ký để lưu trên server</a>.</div>') + '<div class="panel"><h3>Thông tin hiện tại</h3><p>Streak: <b>' + state.streak + ' ngày</b> · XP: <b>' + state.xp + '</b> · Câu đã làm: <b>' + state.questionsDone + '</b></p></div>';
 }
 function saveProfile() {
   state.profile.name = document.getElementById("pfName").value.trim() || "Bạn học";
@@ -257,22 +278,24 @@ const SESSION_KEY = "minhtuanhanToeic.session.v1";
 let session = null;
 function persistSession() {
   if (!session) return;
-  localStorage.setItem(SESSION_KEY, JSON.stringify({
+  const saved = {
     kind: session.kind, part: session.part, ids: session.questions.map(q => q.id),
     answers: session.answers, flagged: session.flagged, idx: session.idx,
     startTime: session.startTime, timeLimit: session.timeLimit, errorMode: session.errorMode || false
-  }));
+  };
+  if(account){state.activeSession=saved;saveState();}
+  else localStorage.setItem(SESSION_KEY,JSON.stringify(saved));
 }
 function restoreSession() {
   try {
-    const saved = JSON.parse(localStorage.getItem(SESSION_KEY));
+    const saved = account ? state.activeSession : JSON.parse(localStorage.getItem(SESSION_KEY));
     if (!saved || !Array.isArray(saved.ids) || !saved.ids.length) return;
     const ids = new Set(saved.ids);
     if (ids.size !== saved.ids.length) throw Error("Trùng câu");
     const questions = saved.ids.map(id => allQuestions().find(q => q.id === id));
     if (questions.some(q => !q)) throw Error("Thiếu câu");
     session = { ...saved, questions, idx: Math.min(Math.max(0,saved.idx || 0), questions.length-1) };
-  } catch (e) { localStorage.removeItem(SESSION_KEY); }
+  } catch (e) { if(!account)localStorage.removeItem(SESSION_KEY); }
 }
 function resumeSession() {
   if (!session) return go("practice");
@@ -358,12 +381,12 @@ function renderSession() {
   html += q.options.map((op, i) => {
     let cls = "opt";
     if (picked === i) cls += " selected";
-    if (isPractice && picked !== undefined) cls += (i === q.answer ? " correct" : (i === picked ? " wrong" : ""));
+    if (isPractice && picked !== undefined && q.answer !== undefined) cls += (i === q.answer ? " correct" : (i === picked ? " wrong" : ""));
     return '<button class="' + cls + '" onclick="pickAnswer(' + i + ')">' + esc(op) + "</button>";
   }).join("");
   if (q.passage) html += "</div></div>";
   // Giải thích ngay ở chế độ luyện
-  if (isPractice && picked !== undefined) {
+  if (isPractice && picked !== undefined && q.answer !== undefined) {
     html += '<div class="panel" style="background:var(--bg-soft)"><b>' + (picked === q.answer ? "✅ Đúng rồi!" : "❌ Chưa đúng. Đáp án đúng là " + "ABCD"[q.answer]) + "</b><p>" + esc(q.explanation || "") + "</p>" +
       (q.transcript ? "<p><b>Transcript:</b> " + esc(q.transcript) + "</p>" : "") +
       '<p><a href="#" onclick="go(\'theory\');return false">Xem lại bài lý thuyết về dạng này →</a></p></div>';
@@ -391,9 +414,13 @@ function playSample(qid) {
   u.lang = "en-US"; u.rate = state.settings.audioSpeed || 1;
   speechSynthesis.speak(u);
 }
-function pickAnswer(i) {
+async function pickAnswer(i) {
   const q = session.questions[session.idx];
   session.answers[q.id] = i;
+  if (session.kind === 'practice' && q.setId && q.answer === undefined) {
+    try { const r=await fetch('/api/grade',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({ids:[q.id]})});if(r.ok){const item=(await r.json()).result[0];Object.assign(q,item);} }
+    catch(e) { /* result remains hidden until connection works */ }
+  }
   persistSession(); renderSession(); // vẽ lại để hiện đúng/sai ở chế độ luyện
 }
 function toggleFlag(qid) { session.flagged[qid] = !session.flagged[qid]; persistSession(); renderSession(); }
@@ -403,8 +430,14 @@ function nextQ() { if (session.idx < session.questions.length - 1) { session.idx
 function confirmSubmit() { if (confirm("Nộp bài ngay?")) submitSession(); }
 
 // Nộp bài: chấm điểm, lưu sổ lỗi, cập nhật streak/XP (A6, A7)
-function submitSession() {
+async function submitSession() {
+  if(!session)return;
   clearInterval(timerId);
+  const missing=session.questions.filter(q=>q.setId&&q.answer===undefined);
+  if(missing.length){
+    try{const r=await fetch('/api/grade',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({ids:missing.map(q=>q.id)})});if(!r.ok)throw Error('Không chấm được đề. Kiểm tra kết nối rồi nộp lại.');const data=await r.json();for(const q of missing)Object.assign(q,data.result.find(x=>x.id===q.id));}
+    catch(e){alert(e.message||'Không chấm được đề');return;}
+  }
   let correct = 0;
   const rows = session.questions.map((q, i) => {
     const ok = session.answers[q.id] === q.answer;
@@ -424,6 +457,7 @@ function submitSession() {
   state.lastScore = estimateScore(correct, session.questions.length);
   state.attempts.unshift({ date: todayStr(), kind: session.kind, correct, total: session.questions.length, score: state.lastScore });
   state.attempts = state.attempts.slice(0, 20);
+  delete state.activeSession;
   saveState();
   // Trang kết quả & phân tích
   const perPart = {};
@@ -642,4 +676,6 @@ function viewSoon() {
 
 // ---------- Khởi động app ----------
 initLanding();
+updateAccountButton();
+loadAccount();
 loadPublishedQuestions();
