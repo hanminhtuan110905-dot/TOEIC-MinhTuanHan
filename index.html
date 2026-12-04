@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MinhtuanHanToeic — Học TOEIC từ Beginner đến Intermediate</title>
+<meta name="description" content="MinhtuanHanToeic: luyện Part 1-7, thi thử, từ vựng, ngữ pháp, lý thuyết. Dữ liệu mẫu — chờ file nghe thật.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<!-- ================= HEADER (68px, sticky, không chồng chữ) ================= -->
+<header>
+  <div class="header-inner">
+    <a class="logo" href="#" onclick="go('home');return false;"><span class="logo-t">T</span> <span>MinhtuanHan</span>Toeic</a>
+    <nav class="main-nav" id="mainNav"><!-- JS điền 6 mục chính --></nav>
+    <div class="more-wrap">
+      <button class="more-btn" id="moreBtn" onclick="toggleMore(event)">Thêm ▾</button>
+      <div class="more-menu" id="moreMenu"><!-- JS điền 5 mục còn lại --></div>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="themeBtn" onclick="toggleTheme()" title="Sáng / tối">🌙</button>
+      <button class="btn btn-primary btn-sm" onclick="go('profile')"><span class="btn-text">Hồ sơ</span> 👤</button>
+      <button class="icon-btn hamburger" onclick="toggleMobile()">☰</button>
+    </div>
+  </div>
+  <div class="mobile-menu" id="mobileMenu"><!-- JS điền đủ 11 mục --></div>
+</header>
+
+<!-- ================= TRANG CHỦ / LANDING ================= -->
+<main id="homeView">
+  <!-- Hero — KHỚP ẢNH CHỤP THẬT của MinhtuanHanToeic -->
+  <section class="hero">
+    <span class="pill">★ LỘ TRÌNH HỌC TOEIC KHÉP KÍN — TỪ TEST ĐẦU VÀO ĐẾN NGÀY THI</span>
+    <h1>Học &amp; luyện <span class="hero-toeic">TOEIC</span> mỗi ngày</h1>
+    <p id="heroSub">Mục tiêu 650 điểm · Chưa đặt ngày thi — đặt ở mục Cài đặt để app đếm ngược và dựng lộ trình.</p>
+    <div class="hero-cta">
+      <button class="btn btn-white" onclick="go('practice')">Bắt đầu luyện tập →</button>
+      <button class="btn btn-outline" onclick="go('mock')">▶ Thi thử miễn phí</button>
+    </div>
+    <div class="hero-stats">
+      <div><b>🔥 <span id="statStreak">0</span></b><span>ngày streak</span></div>
+      <div><b id="statScore">—</b><span>% đúng gần nhất</span></div>
+      <div><b id="statDone">0</b><span>câu đã làm</span></div>
+    </div>
+  </section>
+
+  <!-- Thẻ từ vựng -->
+  <div class="container">
+    <div class="hero-card">
+      <span class="streak-chip">🔥 <span id="streakChip">0</span> ngày streak</span>
+      <span class="badge" style="margin-left:8px">Câu mẫu — chờ dữ liệu thật</span>
+      <div style="display:flex;align-items:center;gap:14px">
+        <span class="icon-tile tile-teal" style="width:56px;height:56px"><img src="assets/icons/book-open.svg" alt="Sách mở" style="width:44px;height:44px"></span>
+        <h3 style="margin:0">Từ vựng hôm nay</h3>
+      </div>
+      <p class="muted">Ôn theo SRS — từ hay quên hiện lại sớm hơn</p>
+      <div class="word-card">
+        <div class="word" id="heroWord">deadline</div>
+        <div class="meaning" id="heroMeaning">/ˈded.laɪn/ · noun</div>
+        <div class="meaning" style="font-weight:700;color:var(--title)">Hạn chót, thời hạn</div>
+      </div>
+      <p class="muted">Bấm vào trang Từ vựng để lật thẻ và ôn bằng SRS.</p>
+      <button class="btn btn-primary btn-sm" onclick="go('vocab')">Học từ vựng →</button>
+    </div>
+  </div>
+
+  <!-- Lưới 9 tính năng -->
+  <section class="section alt">
+    <div class="container">
+      <div class="center"><span class="eyebrow">Tính năng</span>
+        <h2>Học TOEIC toàn diện với phương pháp khoa học</h2>
+        <p class="lead">Xây dựng nền tảng từ từ vựng và ngữ pháp trọng tâm, sau đó luyện kỹ năng nghe và đọc để đạt điểm cao.</p>
+      </div>
+      <div class="grid grid-3" id="featureGrid"><!-- JS điền 9 thẻ, nối đúng chức năng --></div>
+    </div>
+  </section>
+
+  <!-- Dải số liệu -->
+  <section class="stats-band">
+    <div class="container grid grid-4">
+      <div><b id="bandQ">16</b><span>Câu hỏi mẫu trong ngân hàng</span></div>
+      <div><b id="bandV">8</b><span>Từ vựng mẫu</span></div>
+      <div><b>21</b><span>Bài lý thuyết</span></div>
+      <div><b>7</b><span>Part đầy đủ (Part 1–7)</span></div>
+    </div>
+  </section>
+
+  <!-- Từ vựng theo chủ đề -->
+  <section class="section">
+    <div class="container">
+      <div class="center"><span class="eyebrow">Vocabulary TOEIC</span>
+        <h2>Học từ vựng theo chủ đề TOEIC</h2>
+        <p class="lead">Mỗi từ đều có phiên âm, audio mẫu, nghĩa tiếng Việt và câu ví dụ để hiểu rõ cách dùng.</p>
+      </div>
+      <div class="grid grid-3" id="topicGrid"><!-- JS điền --></div>
+      <div class="center" style="margin-top:24px"><button class="btn btn-primary" onclick="go('vocab')">Khám phá từ vựng →</button></div>
+    </div>
+  </section>
+
+  <!-- Game từ vựng -->
+  <section class="section alt">
+    <div class="container">
+      <div class="center"><span class="eyebrow">Game từ vựng tương tác</span>
+        <h2>Học từ vựng qua trò chơi thú vị</h2>
+        <p class="lead">Ghi nhớ nghĩa từ một cách tự nhiên — kết hợp vận động và phản xạ, không còn cảm giác nhàm chán.</p>
+      </div>
+      <div class="grid grid-4" id="gameGrid"><!-- JS điền 4 game --></div>
+      <div class="panel" style="margin-top:22px">
+        <h3>Demo flashcard — bấm để lật</h3>
+        <div class="flashcard" id="demoCard" onclick="flipDemo()"><div class="big" id="demoWord">budget</div><div id="demoMean" class="muted">Bấm để xem nghĩa…</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Ngữ pháp + tra nhanh -->
+  <section class="section">
+    <div class="container two-col">
+      <div>
+        <span class="eyebrow">Grammar TOEIC</span>
+        <h2>Ngữ pháp trọng tâm cho TOEIC</h2>
+        <p>8 chuyên đề được lựa chọn kỹ: từ loại, thì, bị động, điều kiện, mệnh đề quan hệ, giới từ, liên từ, so sánh — học qua ví dụ, có bài tập củng cố.</p>
+        <button class="btn btn-primary" onclick="go('theory')">Học ngữ pháp ngay →</button>
+      </div>
+      <div class="panel">
+        <h3>Bảng tra nhanh dấu hiệu ngữ pháp</h3>
+        <p class="muted">App này không có phím tắt bàn phím thật, nên bảng này tra dấu hiệu thay cho bảng phím tắt.</p>
+        <table><tr><th>Dấu hiệu</th><th>Chọn</th></tr>
+        <tr><td>yesterday, last year</td><td>Quá khứ đơn</td></tr>
+        <tr><td>by + thời gian</td><td>Hạn chót (by Friday)</td></tr>
+        <tr><td>very + ___ + and + adj</td><td>Tính từ (friendly)</td></tr>
+        <tr><td>be + ___ (V3)</td><td>Bị động</td></tr>
+        <tr><td>on + Monday</td><td>Giới từ on + ngày</td></tr></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tra từ nhanh -->
+  <section class="section alt">
+    <div class="container" style="max-width:760px">
+      <div class="center"><span class="eyebrow">Tra từ nhanh</span><h2>Tra từ trong bộ từ của bạn</h2></div>
+      <div class="panel">
+        <label for="dictInput">Từ cần tra</label>
+        <input type="text" id="dictInput" placeholder="Ví dụ: deadline, budget…" oninput="lookupWord()">
+        <div id="dictResult" style="margin-top:12px"><p class="muted">Gõ 1 từ trong bộ từ mẫu để xem phiên âm, nghĩa, ví dụ và từ đồng nghĩa.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Cài đặt dạng app -->
+  <section class="section">
+    <div class="container" style="max-width:760px">
+      <div class="center"><span class="eyebrow">Trải nghiệm như app thật</span><h2>Cài đặt MinhtuanHanToeic</h2>
+      <p class="lead">Mở web này trên điện thoại và thêm vào màn hình chính để truy cập nhanh.</p></div>
+      <div class="tabs"><button class="active" onclick="showInstall('ios',this)">iOS</button><button onclick="showInstall('android',this)">Android</button></div>
+      <div class="panel" id="installSteps"></div>
+    </div>
+  </section>
+
+  <!-- CTA cuối -->
+  <section class="cta-final">
+    <h2>Sẵn sàng chinh phục TOEIC?</h2>
+    <p>Bắt đầu từ bài test đầu vào, app sẽ gợi ý lộ trình phù hợp với mục tiêu của bạn.</p>
+    <button class="btn btn-white" onclick="go('placement')">Làm test đầu vào →</button>
+  </section>
+</main>
+
+<!-- ================= APP VIEWS (JS render) ================= -->
+<main id="appView" class="container" style="display:none;padding:32px 24px;max-width:1280px">
+  <div id="view"></div>
+</main>
+
+<!-- ================= FOOTER ================= -->
+<footer>
+  <div class="container grid grid-4">
+    <div><h4>MinhtuanHanToeic</h4><p>Học TOEIC từ Beginner đến Intermediate. Dữ liệu mẫu — chờ file nghe thật.</p></div>
+    <div><h4>Học tập</h4><a href="#" onclick="go('practice');return false">Luyện Part 1–7</a><a href="#" onclick="go('mock');return false">Thi thử</a><a href="#" onclick="go('vocab');return false">Từ vựng</a><a href="#" onclick="go('theory');return false">Lý thuyết</a></div>
+    <div><h4>Tài khoản</h4><a href="#" onclick="go('profile');return false">Hồ sơ &amp; mục tiêu</a><a href="#" onclick="go('roadmap');return false">Lộ trình</a><a href="#" onclick="go('stats');return false">Thống kê</a><a href="#" onclick="go('settings');return false">Cài đặt</a></div>
+    <div><h4>Quản trị</h4><a href="#" onclick="go('admin');return false">Admin</a><a href="#" onclick="go('errors');return false">Sổ lỗi sai</a><a href="#" onclick="go('home');return false">Trang giới thiệu</a></div>
+  </div>
+  <div class="container" style="margin-top:28px;border-top:1px solid rgba(255,255,255,.15);padding-top:16px">
+    <p class="muted" style="color:#94A3B8">© MinhtuanHanToeic — bản khung tĩnh, dữ liệu mẫu. Google login / thanh toán / AI là khung chờ, chưa tích hợp thật.</p>
+  </div>
+</footer>
+
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

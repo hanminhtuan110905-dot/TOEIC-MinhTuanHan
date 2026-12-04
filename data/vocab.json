@@ -1,0 +1,105 @@
+[
+  {
+    "id": 1,
+    "word": "deadline",
+    "type": "noun",
+    "phonetic": "/ˈdedlaɪn/",
+    "meaning": "hạn chót",
+    "example": "The deadline for the report is Friday.",
+    "synonyms": [
+      "due date",
+      "time limit"
+    ],
+    "topic": "Văn phòng"
+  },
+  {
+    "id": 2,
+    "word": "budget",
+    "type": "noun",
+    "phonetic": "/ˈbʌdʒɪt/",
+    "meaning": "ngân sách",
+    "example": "We need to plan the budget for next year.",
+    "synonyms": [
+      "fund",
+      "allowance"
+    ],
+    "topic": "Tài chính"
+  },
+  {
+    "id": 3,
+    "word": "meeting",
+    "type": "noun",
+    "phonetic": "/ˈmiːtɪŋ/",
+    "meaning": "cuộc họp",
+    "example": "The meeting starts at 9 o'clock.",
+    "synonyms": [
+      "conference",
+      "session"
+    ],
+    "topic": "Văn phòng"
+  },
+  {
+    "id": 4,
+    "word": "contract",
+    "type": "noun",
+    "phonetic": "/ˈkɒntrækt/",
+    "meaning": "hợp đồng",
+    "example": "Please sign the contract before Monday.",
+    "synonyms": [
+      "agreement"
+    ],
+    "topic": "Hợp đồng"
+  },
+  {
+    "id": 5,
+    "word": "deliver",
+    "type": "verb",
+    "phonetic": "/dɪˈlɪvər/",
+    "meaning": "giao hàng / chuyển phát",
+    "example": "They will deliver the package tomorrow.",
+    "synonyms": [
+      "send",
+      "ship"
+    ],
+    "topic": "Văn phòng"
+  },
+  {
+    "id": 6,
+    "word": "schedule",
+    "type": "noun",
+    "phonetic": "/ˈskedʒuːl/",
+    "meaning": "lịch trình",
+    "example": "Check your schedule before booking a flight.",
+    "synonyms": [
+      "timetable",
+      "plan"
+    ],
+    "topic": "Du lịch"
+  },
+  {
+    "id": 7,
+    "word": "employee",
+    "type": "noun",
+    "phonetic": "/ɪmˈplɔɪiː/",
+    "meaning": "nhân viên",
+    "example": "Every employee must wear an ID card.",
+    "synonyms": [
+      "worker",
+      "staff"
+    ],
+    "topic": "Tuyển dụng"
+  },
+  {
+    "id": 8,
+    "word": "invoice",
+    "type": "noun",
+    "phonetic": "/ˈɪnvɔɪs/",
+    "meaning": "hóa đơn",
+    "example": "Please send the invoice by email.",
+    "synonyms": [
+      "bill",
+      "receipt"
+    ],
+    "topic": "Tài chính"
+  }
+]

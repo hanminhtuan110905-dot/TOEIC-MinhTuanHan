@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" role="img" aria-label="Sách mở">
+  <!-- Nền trắng (để trong ô nền xanh nhạt ở trang web) -->
+  <rect width="96" height="96" fill="#FFFFFF"/>
+  <!-- Bóng đổ mềm dưới sách -->
+  <ellipse cx="48" cy="74" rx="34" ry="7" fill="#1E3A5F" opacity="0.18"/>
+  <ellipse cx="48" cy="72" rx="28" ry="5" fill="#1E3A5F" opacity="0.12"/>
+  <!-- Trang phải: bìa / mép hơi cam -->
+  <path d="M48 26 L82 18 Q86 17 86 22 L86 62 Q86 67 81 68 L48 74 Z" fill="#E8A85C"/>
+  <!-- Trang trái: bìa / mép hơi cam -->
+  <path d="M48 26 L14 18 Q10 17 10 22 L10 62 Q10 67 15 68 L48 74 Z" fill="#E8A85C"/>
+  <!-- Trang phải: giấy kem, hơi cong -->
+  <path d="M48 28 L80 21 Q83 20.5 83 24 L83 60 Q83 63 80 64 L48 70 Z" fill="#FDEBC8"/>
+  <!-- Trang trái: giấy kem -->
+  <path d="M48 28 L16 21 Q13 20.5 13 24 L13 60 Q13 63 16 64 L48 70 Z" fill="#FBE3B0"/>
+  <!-- Nếp gấp giữa 2 trang -->
+  <path d="M48 28 L48 70" stroke="#D9A05B" stroke-width="2" stroke-linecap="round"/>
+  <!-- Đường kẻ chữ mờ trên trang phải -->
+  <path d="M55 36 Q66 33 76 31" stroke="#E3B77A" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <path d="M55 43 Q66 40 76 38" stroke="#E3B77A" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <path d="M55 50 Q66 47 76 45" stroke="#E3B77A" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <!-- Đường kẻ chữ mờ trên trang trái -->
+  <path d="M20 31 Q31 33 41 36" stroke="#E3B77A" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <path d="M20 38 Q31 40 41 43" stroke="#E3B77A" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <path d="M20 45 Q31 47 41 50" stroke="#E3B77A" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <!-- Gáy sách: bóng nhẹ ở giữa -->
+  <path d="M46 28 Q48 30 48 49 Q48 68 46 70 L50 70 Q50 49 50 28 Z" fill="#D9A05B" opacity="0.45"/>
+</svg>

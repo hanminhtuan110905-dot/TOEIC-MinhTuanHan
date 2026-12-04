@@ -1,0 +1,170 @@
+[
+  {
+    "id": 1,
+    "section": 1,
+    "title": "TOEIC là gì?",
+    "summary": "Giới thiệu kỳ thi, ai cần thi, dùng để làm gì.",
+    "content": "TOEIC là bài thi tiếng Anh giao tiếp quốc tế, dùng để đánh giá khả năng dùng tiếng Anh trong môi trường làm việc. Nhiều công ty và trường đại học dùng điểm TOEIC để tuyển dụng và xét tốt nghiệp.",
+    "tips": "Xác định mục tiêu điểm trước khi học, đừng học lan man."
+  },
+  {
+    "id": 2,
+    "section": 1,
+    "title": "Cấu trúc bài thi",
+    "summary": "Listening 100 câu / 45 phút, Reading 100 câu / 75 phút, tổng 200 câu / 120 phút.",
+    "content": "Listening: Part 1 (6 câu), Part 2 (25 câu), Part 3 (39 câu), Part 4 (30 câu). Reading: Part 5 (30 câu), Part 6 (16 câu), Part 7 (54 câu). Tổng điểm 10–990, mỗi kỹ năng 5–495.",
+    "tips": "Điểm quy đổi trong app chỉ là ước lượng tham khảo, không phải điểm chính thức."
+  },
+  {
+    "id": 3,
+    "section": 1,
+    "title": "Cách tính điểm và bảng đối chiếu",
+    "summary": "Điểm thô quy đổi ra thang 5–495 mỗi kỹ năng.",
+    "content": "Số câu đúng càng nhiều thì điểm càng cao, nhưng bảng quy đổi không tuyến tính. Mức 450: giao tiếp cơ bản. 650: làm việc được bằng tiếng Anh. 800+: thành thạo trong công việc.",
+    "tips": "Mục tiêu 450 thì tập trung Part 1, 2, 5 trước."
+  },
+  {
+    "id": 4,
+    "section": 2,
+    "title": "Part 1 — Mô tả ảnh",
+    "summary": "Nghe 1 câu mô tả ảnh, chọn đáp án đúng.",
+    "content": "Dạng bài: 6 câu, mỗi câu 4 lựa chọn. Cách làm: nhìn ảnh trước, đoán hành động / vị trí, nghe và loại đáp án sai. Bẫy: từ phát âm gần giống, đáp án có từ trong ảnh nhưng sai nghĩa.",
+    "tips": "Tập trung vào động từ chính trong câu nghe."
+  },
+  {
+    "id": 5,
+    "section": 2,
+    "title": "Part 2 — Hỏi đáp",
+    "summary": "Nghe 1 câu hỏi + 3 câu trả lời, chọn 1.",
+    "content": "Các dạng: câu hỏi Wh-, Yes/No, lựa chọn, đề nghị, câu gián tiếp. Cách làm: nghe từ hỏi đầu câu (When, Where, Who...), đừng đoán trước đáp án.",
+    "tips": "Đáp án 'I don't know' đôi khi cũng đúng."
+  },
+  {
+    "id": 6,
+    "section": 2,
+    "title": "Part 3 — Hội thoại",
+    "summary": "Nghe hội thoại ngắn, trả lời 3 câu hỏi.",
+    "content": "Đọc trước 3 câu hỏi và đáp án trước khi nghe. Nghe từ khóa: ai, ở đâu, làm gì, khi nào. Bẫy: đáp án chứa từ có trong đoạn nghe nhưng sai ngữ cảnh.",
+    "tips": "Đọc trước câu hỏi là chìa khóa của Part 3."
+  },
+  {
+    "id": 7,
+    "section": 2,
+    "title": "Part 4 — Bài nói ngắn",
+    "summary": "Nghe 1 bài nói, trả lời 3 câu hỏi.",
+    "content": "Dạng: thông báo, tin nhắn, hướng dẫn, quảng cáo. Đọc trước câu hỏi, nghe ý chính trước rồi mới nghe chi tiết.",
+    "tips": "Lỡ 1 câu thì bỏ qua ngay, đừng mất cả đoạn sau."
+  },
+  {
+    "id": 8,
+    "section": 2,
+    "title": "Part 5 — Hoàn thành câu",
+    "summary": "Chọn từ/cụm đúng điền vào câu.",
+    "content": "Chủ yếu kiểm tra từ loại, thì, giới từ, liên từ. Cách làm: đọc câu, xác định chỗ trống cần loại từ gì, loại 2 đáp án sai trước.",
+    "tips": "Làm Part 5 nhanh để dành thời gian cho Part 7."
+  },
+  {
+    "id": 9,
+    "section": 2,
+    "title": "Part 6 — Điền đoạn văn",
+    "summary": "Đọc đoạn văn, điền 4 chỗ trống mỗi đoạn.",
+    "content": "Có cả câu hỏi chọn câu chèn vào đoạn. Đọc cả đoạn trước, hiểu mạch ý rồi mới điền.",
+    "tips": "Câu chèn thêm thường nối ý với câu trước/sau nó."
+  },
+  {
+    "id": 10,
+    "section": 2,
+    "title": "Part 7 — Đọc hiểu",
+    "summary": "Đọc đoạn đơn, đôi, ba và trả lời câu hỏi.",
+    "content": "Dạng hỏi: tìm chi tiết, suy luận, từ đồng nghĩa trong ngữ cảnh, câu chèn thêm. Dùng skimming (đọc lướt) + scanning (tìm thông tin).",
+    "tips": "Đọc câu hỏi trước, rồi mới đọc đoạn để tìm đáp án."
+  },
+  {
+    "id": 11,
+    "section": 3,
+    "title": "Từ loại và vị trí",
+    "summary": "Danh từ, động từ, tính từ, trạng từ và hậu tố nhận biết.",
+    "content": "Danh từ thường kết thúc -tion, -ment, -ness. Tính từ: -ful, -ous, -ive. Trạng từ: -ly. Vị trí: tính từ đứng trước danh từ, trạng từ đứng sau động từ.",
+    "tips": "Nhớ hậu tố là làm được hơn nửa câu từ loại."
+  },
+  {
+    "id": 12,
+    "section": 3,
+    "title": "Thì và hòa hợp chủ vị",
+    "summary": "Các thì hay gặp và quy tắc chủ ngữ - động từ.",
+    "content": "Dấu hiệu thời gian: yesterday → quá khứ, tomorrow → tương lai, since/for → hiện tại hoàn thành. Chủ ngữ số ít → động từ thêm s/es.",
+    "tips": "Tìm dấu hiệu thời gian trong câu trước khi chọn thì."
+  },
+  {
+    "id": 13,
+    "section": 3,
+    "title": "Bị động, điều kiện, mệnh đề quan hệ",
+    "summary": "Công thức bị động, câu điều kiện loại 1-2, who/which/that.",
+    "content": "Bị động: be + V3. Điều kiện loại 1: If + hiện tại, will + V. Mệnh đề quan hệ: who (người), which (vật), that (cả hai).",
+    "tips": "Thấy 'by' + tác nhân thì nghĩ ngay tới bị động."
+  },
+  {
+    "id": 14,
+    "section": 3,
+    "title": "Giới từ, liên từ, so sánh",
+    "summary": "in/on/at, because/so, so sánh hơn/nhất.",
+    "content": "in + tháng/năm, on + ngày, at + giờ. Because = bởi vì, so = vì vậy. So sánh hơn: -er / more, so sánh nhất: the -est / the most.",
+    "tips": "Học giới từ theo cụm, đừng học lẻ từng từ."
+  },
+  {
+    "id": 15,
+    "section": 4,
+    "title": "Cách học từ vựng TOEIC",
+    "summary": "Học theo chủ đề và cụm từ, không học từ lẻ.",
+    "content": "Từ vựng TOEIC tập trung vào công sở: hợp đồng, tuyển dụng, tài chính, du lịch, văn phòng. Học theo collocation (cụm từ đi cùng nhau) sẽ nhớ lâu hơn học từ lẻ.",
+    "tips": "Mỗi từ học kèm 1 câu ví dụ thật."
+  },
+  {
+    "id": 16,
+    "section": 4,
+    "title": "Họ từ và từ dễ nhầm",
+    "summary": "Tiền tố, hậu tố, họ từ và cặp từ dễ nhầm.",
+    "content": "Một gốc từ có thể sinh ra danh từ, động từ, tính từ, trạng từ. Ví dụ: success (n), succeed (v), successful (adj), successfully (adv).",
+    "tips": "Gặp từ mới thì tra luôn họ từ của nó."
+  },
+  {
+    "id": 17,
+    "section": 5,
+    "title": "Kỹ năng Listening",
+    "summary": "Đọc trước câu hỏi, nghe từ khóa, tránh mất cả đoạn.",
+    "content": "Đọc trước câu hỏi và đáp án trước khi audio chạy. Nghe từ khóa, đừng cố nghe từng từ. Chú ý nối âm, nuốt âm và các giọng Mỹ, Anh, Úc, Canada.",
+    "tips": "Lỡ 1 câu thì bỏ ngay, tập trung câu tiếp theo."
+  },
+  {
+    "id": 18,
+    "section": 6,
+    "title": "Kỹ năng Reading",
+    "summary": "Skimming, scanning và quản lý thời gian Part 7.",
+    "content": "Skimming: đọc lướt lấy ý chính. Scanning: tìm nhanh thông tin cụ thể. Part 7 nên làm đoạn đơn trước, đoạn đôi/ba sau. Dành khoảng 50 phút cho Part 7.",
+    "tips": "Đừng đọc từng chữ, hãy đọc theo cụm ý."
+  },
+  {
+    "id": 19,
+    "section": 7,
+    "title": "Chiến lược theo mục tiêu điểm",
+    "summary": "450 tập trung gì, 800+ khác gì.",
+    "content": "Mục tiêu 450: chắc Part 1, 2, 5 và từ vựng cơ bản. Mục tiêu 650: thêm Part 3, 4, 6. Mục tiêu 800+: phải chắc Part 7 và các câu khó Part 5, 6.",
+    "tips": "Học theo điểm yếu của mình, không học dàn đều."
+  },
+  {
+    "id": 20,
+    "section": 7,
+    "title": "Tâm lý phòng thi",
+    "summary": "Chuẩn bị trước ngày thi, giữ bình tĩnh trong phòng thi.",
+    "content": "Ngủ đủ trước ngày thi, mang đủ giấy tờ, đến sớm. Trong phòng thi: hết giờ 1 câu thì bỏ, không hoảng. Đoán khi không biết cũng tốt hơn bỏ trống.",
+    "tips": "Tô bừa thông minh: loại được 1 đáp án sai thì xác suất đúng đã tăng lên."
+  },
+  {
+    "id": 21,
+    "section": 8,
+    "title": "Tài liệu tham khảo",
+    "summary": "Sách và nguồn học nên dùng, bảng tóm tắt.",
+    "content": "Dùng chính bộ câu hỏi và bài nghe trong app này để luyện. Khi có file nghe thật Beginner → Intermediate, thay vào thư mục assets/audio/ theo hướng dẫn trong README.md.",
+    "tips": "In bảng công thức ngữ pháp ra giấy, dán chỗ học."
+  }
+]

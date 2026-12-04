@@ -1,0 +1,268 @@
+[
+  {
+    "id": 1,
+    "part": 1,
+    "difficulty": "Dễ",
+    "topic": "Mô tả ảnh",
+    "prompt": "[Ảnh mẫu] Một người đang làm việc tại bàn văn phòng, trước mặt có máy tính và tài liệu.",
+    "question": "Câu nào mô tả đúng nhất bức ảnh?",
+    "options": [
+      "A. The man is working at a desk with a computer.",
+      "B. The man is swimming in a pool.",
+      "C. The woman is cooking in the kitchen.",
+      "D. The children are playing outside."
+    ],
+    "answer": 0,
+    "explanation": "Trong ảnh, người đàn ông đang làm việc ở bàn, có máy tính. 'at a desk' = ở bàn làm việc.",
+    "transcript": "The man is working at a desk with a computer."
+  },
+  {
+    "id": 2,
+    "part": 1,
+    "difficulty": "Dễ",
+    "topic": "Mô tả ảnh",
+    "prompt": "[Ảnh mẫu] Hai người đang bắt tay nhau trong văn phòng.",
+    "question": "Câu nào mô tả đúng nhất bức ảnh?",
+    "options": [
+      "A. They are shaking hands in an office.",
+      "B. They are running in a park.",
+      "C. They are eating lunch together.",
+      "D. They are watching a movie."
+    ],
+    "answer": 0,
+    "explanation": "'Shake hands' = bắt tay. Đây là hành động chào hỏi / ký kết trong văn phòng.",
+    "transcript": "They are shaking hands in an office."
+  },
+  {
+    "id": 3,
+    "part": 2,
+    "difficulty": "Dễ",
+    "topic": "Hỏi - đáp",
+    "question": "When will the meeting start?",
+    "options": [
+      "A. At 9 o'clock.",
+      "B. In the meeting room.",
+      "C. With Mr. Lee.",
+      "D. Because it is important."
+    ],
+    "answer": 0,
+    "explanation": "Câu hỏi 'When' hỏi thời gian → đáp án phải là thời gian: At 9 o'clock.",
+    "transcript": "When will the meeting start? — At nine o'clock."
+  },
+  {
+    "id": 4,
+    "part": 2,
+    "difficulty": "Trung bình",
+    "topic": "Hỏi - đáp",
+    "question": "Would you like some coffee?",
+    "options": [
+      "A. Yes, please.",
+      "B. In the kitchen.",
+      "C. Yesterday morning.",
+      "D. Two cups."
+    ],
+    "answer": 0,
+    "explanation": "Câu mời 'Would you like...?' → trả lời Yes/No. 'Yes, please' là đáp án tự nhiên nhất.",
+    "transcript": "Would you like some coffee? — Yes, please."
+  },
+  {
+    "id": 5,
+    "part": 3,
+    "difficulty": "Trung bình",
+    "topic": "Hội thoại",
+    "passage": "W: Hi, did you finish the report for the sales meeting?\nM: Almost. I need one more hour to check the numbers.\nW: Okay, please send it to me before 3 p.m.",
+    "question": "What does the man need to do?",
+    "options": [
+      "A. Check the numbers.",
+      "B. Cancel the meeting.",
+      "C. Call a customer.",
+      "D. Book a flight."
+    ],
+    "answer": 0,
+    "explanation": "Người đàn ông nói 'I need one more hour to check the numbers' → cần kiểm tra số liệu.",
+    "transcript": "Hi, did you finish the report for the sales meeting? Almost. I need one more hour to check the numbers. Okay, please send it to me before 3 p.m."
+  },
+  {
+    "id": 6,
+    "part": 3,
+    "difficulty": "Trung bình",
+    "topic": "Hội thoại",
+    "passage": "M: The printer on the second floor is not working.\nW: I will call the technician this afternoon.\nM: Thank you. We need it for tomorrow's presentation.",
+    "question": "What is the problem?",
+    "options": [
+      "A. The printer is not working.",
+      "B. The meeting is cancelled.",
+      "C. The office is closed.",
+      "D. The technician is busy."
+    ],
+    "answer": 0,
+    "explanation": "Câu đầu nói rõ vấn đề: máy in tầng 2 không hoạt động.",
+    "transcript": "The printer on the second floor is not working. I will call the technician this afternoon."
+  },
+  {
+    "id": 7,
+    "part": 4,
+    "difficulty": "Trung bình",
+    "topic": "Bài nói",
+    "passage": "Good morning, everyone. The train to the city center will leave from platform 2 in ten minutes. Please have your tickets ready.",
+    "question": "Where will the train leave from?",
+    "options": [
+      "A. Platform 2.",
+      "B. Platform 5.",
+      "C. The ticket office.",
+      "D. The bus station."
+    ],
+    "answer": 0,
+    "explanation": "Nghe từ khóa 'platform 2' trong bài thông báo.",
+    "transcript": "Good morning, everyone. The train to the city center will leave from platform 2 in ten minutes."
+  },
+  {
+    "id": 8,
+    "part": 4,
+    "difficulty": "Khó",
+    "topic": "Bài nói",
+    "passage": "Attention, shoppers. Our store will close at 9 p.m. today for a special sale event. All items on the second floor are 20 percent off.",
+    "question": "What is on sale?",
+    "options": [
+      "A. Items on the second floor.",
+      "B. Items at the entrance.",
+      "C. Food and drinks.",
+      "D. Tickets for the event."
+    ],
+    "answer": 0,
+    "explanation": "'All items on the second floor are 20 percent off' → đồ tầng 2 giảm giá.",
+    "transcript": "Attention, shoppers. Our store will close at 9 p.m. today for a special sale event."
+  },
+  {
+    "id": 9,
+    "part": 5,
+    "difficulty": "Dễ",
+    "topic": "Từ loại",
+    "question": "The new manager is very _______ and helpful.",
+    "options": [
+      "A. friend",
+      "B. friendly",
+      "C. friendship",
+      "D. friendliness"
+    ],
+    "answer": 1,
+    "explanation": "Sau 'very' + trước 'and helpful' (tính từ) cần tính từ: friendly.",
+    "transcript": ""
+  },
+  {
+    "id": 10,
+    "part": 5,
+    "difficulty": "Trung bình",
+    "topic": "Thì",
+    "question": "The company _______ a new office in Hanoi last year.",
+    "options": [
+      "A. opens",
+      "B. opened",
+      "C. will open",
+      "D. is opening"
+    ],
+    "answer": 1,
+    "explanation": "Có 'last year' → quá khứ đơn: opened.",
+    "transcript": ""
+  },
+  {
+    "id": 11,
+    "part": 5,
+    "difficulty": "Trung bình",
+    "topic": "Giới từ",
+    "question": "Please send the report _______ Friday.",
+    "options": [
+      "A. in",
+      "B. on",
+      "C. by",
+      "D. at"
+    ],
+    "answer": 2,
+    "explanation": "'By Friday' = trước thứ Sáu (hạn chót). 'On Friday' chỉ là vào thứ Sáu, không mang nghĩa hạn chót.",
+    "transcript": ""
+  },
+  {
+    "id": 12,
+    "part": 5,
+    "difficulty": "Khó",
+    "topic": "Bị động",
+    "question": "The package _______ yesterday morning.",
+    "options": [
+      "A. delivered",
+      "B. was delivered",
+      "C. is delivering",
+      "D. delivers"
+    ],
+    "answer": 1,
+    "explanation": "Gói hàng được giao → bị động quá khứ: was delivered.",
+    "transcript": ""
+  },
+  {
+    "id": 13,
+    "part": 6,
+    "difficulty": "Trung bình",
+    "topic": "Đoạn văn",
+    "passage": "Dear Mr. Tran,\nThank you for your application for the position of sales assistant. We were impressed by your experience. Please come for an interview _______ Monday at 10 a.m.",
+    "question": "Chọn từ đúng để điền vào chỗ trống:",
+    "options": [
+      "A. in",
+      "B. on",
+      "C. at",
+      "D. by"
+    ],
+    "answer": 1,
+    "explanation": "Trước ngày trong tuần (Monday) dùng 'on'.",
+    "transcript": ""
+  },
+  {
+    "id": 14,
+    "part": 6,
+    "difficulty": "Khó",
+    "topic": "Đoạn văn",
+    "passage": "Our new training program will help employees improve their skills. The first session will focus on communication. All staff members _______ attend the first session.",
+    "question": "Chọn từ đúng để điền vào chỗ trống:",
+    "options": [
+      "A. must",
+      "B. mustn't",
+      "C. might not",
+      "D. don't have to"
+    ],
+    "answer": 0,
+    "explanation": "Buổi đầu bắt buộc → 'must attend'.",
+    "transcript": ""
+  },
+  {
+    "id": 15,
+    "part": 7,
+    "difficulty": "Trung bình",
+    "topic": "Đọc hiểu",
+    "passage": "NOTICE: The library will be closed on Sunday for maintenance. It will reopen on Monday at 8 a.m. We apologize for any inconvenience.",
+    "question": "When will the library reopen?",
+    "options": [
+      "A. On Sunday.",
+      "B. On Monday at 8 a.m.",
+      "C. On Saturday.",
+      "D. Next week."
+    ],
+    "answer": 1,
+    "explanation": "Thông báo ghi rõ: mở lại thứ Hai lúc 8 giờ sáng.",
+    "transcript": ""
+  },
+  {
+    "id": 16,
+    "part": 7,
+    "difficulty": "Khó",
+    "topic": "Đọc hiểu",
+    "passage": "To: All staff\nFrom: Human Resources\nSubject: New parking rules\nStarting next month, employees must park in the new parking area behind the building. The old parking area will be for visitors only.",
+    "question": "Who can use the old parking area?",
+    "options": [
+      "A. Employees.",
+      "B. Visitors only.",
+      "C. Managers only.",
+      "D. Customers and staff."
+    ],
+    "answer": 1,
+    "explanation": "'The old parking area will be for visitors only' → chỉ dành cho khách.",
+    "transcript": ""
+  }
+]
