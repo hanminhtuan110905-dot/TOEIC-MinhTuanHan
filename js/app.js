@@ -19,6 +19,8 @@ function loadState() {
   catch (e) { return {}; }
 }
 let account = null, saveQueue = Promise.resolve();
+let accountStatus='loading',vocabLoad={status:'loading',access:null,error:'',masterPublished:false},vocabRequest=0;
+const adminPreviewRequested=new URLSearchParams(location.search).get('preview')==='vocab';
 function saveState() {
   if (!account) { localStorage.setItem(LS_KEY, JSON.stringify(state)); return; }
   const snapshot = JSON.stringify(state);
@@ -28,14 +30,18 @@ function saveState() {
   });
 }
 async function loadAccount() {
+  accountStatus='loading';
   try {
-    const r=await fetch('/api/auth/me'); if(!r.ok)return;
+    const r=await fetch('/api/auth/me',{credentials:'same-origin',cache:'no-store'});
+    if(!r.ok)throw Error('HTTP '+r.status);
     const data=await r.json();
-    if(data.user){account=data.user;state=Object.assign(defaultState(),data.state||{});session=null;localStorage.removeItem(LS_KEY);restoreSession();updateHero();updateAccountButton();if(currentView!=='home')renderView(currentView);}
-  } catch(e) { /* file:// runs sample only */ }
+    account=data.user||null;accountStatus=account?'ready':'guest';
+    if(account){const defaults=defaultState();const saved=data.state||{};state={...defaults,...saved,settings:{...defaults.settings,...saved.settings},profile:{...defaults.profile,...saved.profile},vocabState:saved.vocabState||{}};session=null;localStorage.removeItem(LS_KEY);}
+    updateHero();updateAccountButton();
+  } catch(e) {accountStatus='error';console.warn('Không tải được tài khoản',e);}
 }
 function updateAccountButton(){const b=document.getElementById('accountBtn');if(b)b.textContent=account?(state.profile.name||'Hồ sơ'):'Đăng nhập';}
-function openAccount(){if(account)go('profile');else location.href='auth.html';}
+function openAccount(){if(account)go('profile');else location.href=currentView==='vocab'?'auth.html?next=vocab':'auth.html';}
 async function logoutAccount(){try{await saveQueue;}catch(e){alert('Tiến độ chưa lưu được; thử lại khi server hoạt động.');return;}await fetch('/api/auth/logout',{method:'POST'});account=null;localStorage.removeItem(LS_KEY);localStorage.removeItem(SESSION_KEY);location.href='index.html';}
 
 
@@ -62,17 +68,46 @@ let publishedQuestions = [], publishedCollections = [], publishedWords = [], pub
 function allQuestions() { return SAMPLE_QUESTIONS.concat(publishedQuestions, state.customQuestions); }
 async function loadPublishedQuestions() {
   try {
-    const res = await fetch('/api/content');
+    const res = await fetch('/api/content',{credentials:'same-origin',cache:'no-store'});
     if (!res.ok) { restoreSession(); return; }
     const data = await res.json();
     publishedQuestions = Array.isArray(data.questions) ? data.questions : [];
     publishedSets = Array.isArray(data.sets) ? data.sets : [];
-    publishedCollections = Array.isArray(data.vocabCollections) ? data.vocabCollections : [];
-    publishedWords = Array.isArray(data.vocabWords) ? data.vocabWords : [];
     restoreSession();
     if (currentView !== 'home') renderView(currentView);
     const n = document.getElementById('bandQ'); if (n) n.textContent = allQuestions().length;
   } catch (e) { restoreSession(); /* file:// version uses samples */ }
+}
+async function loadVocabulary(){
+  const request=++vocabRequest;vocabLoad={status:'loading',access:null,error:'',masterPublished:false};
+  if(currentView==='vocab')renderView('vocab');
+  try{
+    const r=await fetch('/api/vocab/library'+(adminPreviewRequested?'?preview=1':''),{credentials:'same-origin',cache:'no-store'});
+    if(request!==vocabRequest)return;
+    if(r.status===401){publishedCollections=[];publishedWords=[];vocabLoad={status:'guest',access:null,error:'',masterPublished:false};}
+    else{
+      if(!r.ok)throw Error('HTTP '+r.status);
+      const d=await r.json();if(request!==vocabRequest)return;
+      if(!Array.isArray(d.collections)||!Array.isArray(d.words)||!['learner','admin-preview'].includes(d.access))throw Error('Dữ liệu từ vựng không đúng cấu trúc');
+      // A learner session may have changed between the two requests. Never save to an unverified account.
+      if(d.access==='learner'&&!account)throw Error('Chưa xác minh được tài khoản học viên');
+      publishedCollections=d.collections;publishedWords=d.words;
+      vocabLoad={status:'ready',access:d.access,error:'',masterPublished:!!d.masterPublished};
+    }
+  }catch(e){
+    if(request!==vocabRequest)return;
+    publishedCollections=[];publishedWords=[];vocabLoad={status:'error',access:null,error:e.message||'Không thể kết nối máy chủ',masterPublished:false};
+    console.warn('Vocabulary API:',e);
+  }
+  if(currentView==='vocab')renderView('vocab');
+}
+async function retryVocabulary(){await loadAccount();await loadVocabulary();}
+async function bootLearning(){
+  if(location.hash==='#vocab')go('vocab');
+  await loadAccount();
+  await Promise.all([loadPublishedQuestions(),loadVocabulary()]);
+  restoreSession();updateHero();updateAccountButton();
+  if(currentView!=='home')renderView(currentView);
 }
 function allVocab() { return SAMPLE_VOCAB.concat(publishedWords, state.myVocab); }
 function esc(s) { // chống lỗi khi hiển thị chữ có ký tự đặc biệt
@@ -525,7 +560,7 @@ function reviewError(qid) {
 
 // ---------- Từ vựng (A8) ----------
 let vocabShelf='v2', vocabCollection=null, vocabIdx=0, vocabFlipped=false, gameWord=null;
-function shelfVocab(name){vocabShelf=name;vocabCollection=null;vocabIdx=0;vocabFlipped=false;renderView('vocab');}
+function shelfVocab(name){if(vocabShelf==='v2'&&name!=='v2')VocabularyV2.leave();vocabShelf=name;vocabCollection=null;vocabIdx=0;vocabFlipped=false;renderView('vocab');}
 function openVocab(id){vocabCollection=id;vocabIdx=0;vocabFlipped=false;renderView('vocab');}
 function vocabWords(){if(vocabShelf==='mine')return state.myVocab;if(!vocabCollection)return [];
   if(vocabCollection.startsWith('sample:'))return SAMPLE_VOCAB.filter(w=>w.topic===vocabCollection.slice(7));
@@ -680,8 +715,7 @@ function viewSoon() {
 // ---------- Khởi động app ----------
 initLanding();
 updateAccountButton();
-loadAccount();
-loadPublishedQuestions();
+bootLearning();
 
 function viewMockLibrary(){const sets=publishedSets.filter(s=>['full','mini'].includes(s.kind));return '<div class="study-header"><span class="eyebrow">TOEIC TEST CENTER</span><h2>Thi thử TOEIC</h2><p>Chọn đề đã xuất bản. Đề mẫu chỉ dùng để thử giao diện.</p></div>'+ (sets.length?sets.map(s=>{const n=allQuestions().filter(q=>q.setId===s.id).length;return '<article class="panel"><span class="badge">'+(s.kind==='full'?'Full Test':'Mini Test')+'</span><h3>'+esc(s.title)+'</h3><p>'+n+' câu · '+esc(s.level||'')+'</p><button class="btn btn-primary" data-exam-id="'+esc(s.id)+'" onclick="beginPublishedExam(this.dataset.examId)">Bắt đầu thi →</button></article>';}).join(''):'<div class="panel">Chưa có Full Test hoặc Mini Test đã xuất bản.</div>')+'<div class="panel"><h3>Thử giao diện bằng câu hiện có</h3><button class="btn btn-ghost" onclick="startSession(\'mini\')">Mini Test mẫu</button></div>';}
 function beginPublishedExam(id){const s=publishedSets.find(s=>s.id===id);if(s&&['full','mini'].includes(s.kind))startSession(s.kind,0,s.id);}

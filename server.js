@@ -61,6 +61,15 @@ const server=http.createServer(async(req,res)=>{try{
    const b=await body(req,2*1024*1024);if(!b||typeof b!=='object'||Array.isArray(b))return reply(res,400,{error:'Dữ liệu không hợp lệ'});
    const allowed=['profile','settings','streak','xp','questionsDone','lastScore','errors','vocabState','myVocab','attempts','roadmap','theoryDone','lastActivityDate','activeSession'];const clean=Object.fromEntries(allowed.filter(k=>Object.hasOwn(b,k)).map(k=>[k,b[k]]));auth.saveState(user.id,clean);return reply(res,200,{ok:true});
  }
+ if(url.pathname==='/api/vocab/library'&&req.method==='GET'){
+   const preview=authorized(req)&&(!user||url.searchParams.get('preview')==='1');
+   if(!user&&!preview)return reply(res,401,{error:'Cần đăng nhập tài khoản học viên',code:'LOGIN_REQUIRED'});
+   const d=read();
+   const collections=d.vocabCollections.filter(c=>c.published||(preview&&c.masterKey==='toeic-master-v2'));
+   const ids=new Set(collections.map(c=>c.id));
+   const words=d.vocabWords.filter(w=>ids.has(w.collectionId));
+   return reply(res,200,{access:preview?'admin-preview':'learner',collections,words,masterPublished:collections.some(c=>c.masterKey==='toeic-master-v2'&&c.published)});
+ }
  if(url.pathname==='/api/content'&&req.method==='GET'){if(!user)return reply(res,401,{error:'Cần đăng nhập'});const d=read();return reply(res,200,{sets:d.sets.filter(s=>s.published),questions:d.questions.filter(q=>d.sets.some(s=>s.id===q.setId&&s.published)).map(q=>resolved(q,d)).map(({answer,explanation,transcript,...q})=>q),vocabCollections:d.vocabCollections.filter(c=>c.published),vocabWords:d.vocabWords.filter(w=>d.vocabCollections.some(c=>c.id===w.collectionId&&c.published))});}
  if(url.pathname==='/api/grade'&&req.method==='POST'){if(!user)return reply(res,401,{error:'Cần đăng nhập'});
    if(limited('grade:'+req.socket.remoteAddress,60,3600000))return reply(res,429,{error:'Vượt giới hạn chấm bài'});

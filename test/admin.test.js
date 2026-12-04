@@ -28,6 +28,7 @@ test('Admin V2: auth, Part 2, edit, duplicate, legacy data and publishing',async
  const base='http://127.0.0.1:'+port;let cookie='';
  async function api(url,method='GET',body){const r=await fetch(base+'/api/'+url,{method,headers:{'content-type':'application/json',cookie},body:body===undefined?undefined:JSON.stringify(body)});return {status:r.status,value:await r.json(),cookie:r.headers.get('set-cookie')};}
  assert.equal((await api('admin/content')).status,401);
+ assert.equal((await api('vocab/library')).status,401);
  const login=await api('admin/login','POST',{password:'test-password-123'});assert.equal(login.status,200);cookie=login.cookie.split(';')[0];
  const set=(await api('admin/sets','POST',{title:'Part 2 test',level:'Beginner'})).value;
  assert.equal((await api('admin/sets/'+set.id,'PATCH',{published:true})).status,400);
@@ -67,8 +68,14 @@ test('Admin V2: auth, Part 2, edit, duplicate, legacy data and publishing',async
  assert.equal(repeated.status,200);assert.equal(repeated.value.added,0);
  const afterImport=(await api('admin/content')).value;
  assert.equal(afterImport.vocabWords.length,2);assert.equal(afterImport.vocabCollections.find(c=>c.id===collectionId).published,false);
- assert.equal((await api('admin/vocab-collections/'+collectionId,'PATCH',{published:true})).status,200);
+ const adminPreview=await api('vocab/library?preview=1');
+ assert.equal(adminPreview.status,200);assert.equal(adminPreview.value.access,'admin-preview');assert.equal(adminPreview.value.words.length,2);assert.equal(adminPreview.value.masterPublished,false);
  const student=await api('auth/register','POST',{email:'test@example.com',password:'student-password-123'});assert.equal(student.status,201);cookie=student.cookie.split(';')[0];
+ const learnerDraft=await api('vocab/library');assert.equal(learnerDraft.status,200);assert.equal(learnerDraft.value.access,'learner');assert.equal(learnerDraft.value.words.length,0);
+ const learnerSession=cookie;cookie=login.cookie.split(';')[0];
+ assert.equal((await api('admin/vocab-collections/'+collectionId,'PATCH',{published:true})).status,200);
+ cookie=learnerSession;
+ const learnerPublished=await api('vocab/library');assert.equal(learnerPublished.status,200);assert.equal(learnerPublished.value.words.length,2);assert.equal(learnerPublished.value.masterPublished,true);
  const published=await api('content');assert.equal(published.value.questions.length,2);assert.ok(published.value.questions.every(x=>!Object.hasOwn(x,'answer')));assert.equal(published.value.vocabWords.length,2);assert.equal(published.value.vocabWords.find(w=>w.word==='Invoice').meaning,'hóa đơn');
  assert.equal((await api('admin/content')).status,401);
  assert.equal((await api('admin/users')).status,401);
