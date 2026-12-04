@@ -70,5 +70,44 @@ function choices(w,pool,field='meaning',rand=Math.random){
  for(const v of shuffle(pool,rand)){const val=text(v[field],500);const k=key(val);if(v.id===w.id||!val||used.has(k))continue;used.add(k);out.push(val);if(out.length===3)break;}
  return out.length===3?shuffle([correct,...out],rand):[];
 }
-return {DAY,levels,key,schedule,due,matches,wordFields,planImport,applyImport,blankExample,shuffle,choices};
+// Authored TOEIC-style practice prompts, independent of unverified automatic examples.
+const wordFormRows=[
+ ['Please submit your _____ by Friday.','application','applicant','apply','applicable'],
+ ['Each _____ must provide two references.','applicant','application','apply','applicable'],
+ ['Interested candidates may _____ online.','apply','application','applicant','applicable'],
+ ['The budget is awaiting final _____.','approval','approve','approved','approving'],
+ ['The manager will _____ the revised budget.','approve','approval','approved','approving'],
+ ['Please _____ us of any changes.','inform','information','informative','informed'],
+ ['For more _____, contact the reception desk.','information','inform','informative','informed'],
+ ['The workshop was highly _____.','informative','inform','information','informed'],
+ ['The new software has improved employee _____.','productivity','productive','production','produce'],
+ ['The meeting was very _____.','productive','productivity','production','produce'],
+ ['The factory can _____ five hundred units per day.','produce','productive','productivity','production'],
+ ['We need a _____ delivery service.','reliable','reliability','reliably','rely'],
+ ['The company is known for the _____ of its equipment.','reliability','reliable','reliably','rely'],
+ ['The machine operates _____ even in cold weather.','reliably','reliability','reliable','rely'],
+ ['The launch was a great _____.','success','successful','successfully','succeed'],
+ ['The position requires a professional _____.','qualification','qualify','qualified','qualifying'],
+ ['All _____ applicants will be invited to an interview.','qualified','qualification','qualify','qualifies'],
+ ['Our prices remain highly _____.','competitive','compete','competition','competitor'],
+ ['Our main _____ has just opened another store.','competitor','competition','competitive','compete'],
+ ['Small businesses must _____ with larger companies.','compete','competition','competitive','competitor'],
+ ['The annual _____ attracts firms from across the country.','competition','compete','competitive','competitor'],
+ ['The new process is more _____ than the old one.','efficient','efficiently','efficiency','efficiencies'],
+ ['The team handled the orders _____.','efficiently','efficient','efficiency','efficiencies'],
+ ['The new policy is _____ immediately.','effective','effectively','effectiveness','effect'],
+ ['All employees must _____ the safety training.','attend','attendance','attendee','attentive'],
+ ['_____ at the briefing is mandatory.','attendance','attend','attendee','attentive'],
+ ['Each _____ will receive a name badge.','attendee','attendance','attend','attentive'],
+ ['Our team will _____ the annual conference.','organize','organization','organizational','organized'],
+ ['The nonprofit _____ supports local schools.','organization','organize','organizational','organized'],
+ ['The role requires strong _____ skills.','organizational','organization','organize','organized'],
+ ['We expect a final _____ by next week.','decision','decide','decisive','decisively'],
+ ['Please _____ to the inquiry within two business days.','respond','response','responsible','responsibility'],
+ ['It is the supervisor’s _____ to approve the schedule.','responsibility','respond','response','responsibly'],
+ ['The company plans to _____ a new product.','develop','development','developer','developed'],
+ ['The research and _____ team is testing a prototype.','development','develop','developer','developed']
+];
+function wordForms(pool){const byTerm=new Map(pool.map(w=>[key(w.word),w]));return wordFormRows.filter(r=>byTerm.has(key(r[1]))).map(r=>({word:byTerm.get(key(r[1])),question:r[0],options:r.slice(1)}));}
+return {DAY,levels,key,schedule,due,matches,wordFields,planImport,applyImport,blankExample,shuffle,choices,wordForms};
 });

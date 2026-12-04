@@ -20,3 +20,5 @@ test('filter, cloze and unique options',()=>{
  assert.equal(R.blankExample(a),'Please check the _____.');assert.equal(R.blankExample({...a,example:'Invoices arrived.'}),'');assert.equal(R.matches(a,{q:'hóa đơn',part:'6',topic:'Tài chính'}),true);
  const pool=[a,{id:'b',meaning:'biên nhận'},{id:'c',meaning:'hợp đồng'},{id:'d',meaning:'báo giá'},{id:'e',meaning:'hóa đơn'}];const opts=R.choices(a,pool,'meaning',()=>.5);assert.equal(opts.length,4);assert.equal(new Set(opts).size,4);assert.ok(opts.includes(a.meaning));
 });
+
+test('curated word forms require a published target and use four distinct options',()=>{const questions=R.wordForms([{id:'x',word:'application'},{id:'y',word:'attendee'}]);assert.equal(questions.length,2);for(const q of questions){assert.ok(q.question.includes('_____'));assert.equal(new Set(q.options).size,4);assert.equal(q.options[0],q.word.word);}});

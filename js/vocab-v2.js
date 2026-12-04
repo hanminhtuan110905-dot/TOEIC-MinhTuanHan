@@ -4,7 +4,7 @@ const VocabularyV2=(()=>{
  const f={q:'',level:'',part:'',topic:'',mode:'all'};
  let page=0,sessionV=null,notice='',saving=false;
  const PAGE=25;
- const modes={flash:'Flashcard',choice:'Chọn nghĩa',listen:'Nghe chọn từ',dictation:'Nghe & gõ',match:'Ghép từ – nghĩa',blank:'Điền từ'};
+ const modes={flash:'Flashcard',choice:'Chọn nghĩa',listen:'Nghe chọn từ',dictation:'Nghe & gõ',match:'Ghép từ – nghĩa',blank:'Điền từ',wordform:'Họ từ (Part 5)'};
  const clean=s=>esc(s);
  const attr=s=>clean(s).replace(/<br>/g,' ');
  function pool(){
@@ -35,7 +35,7 @@ const VocabularyV2=(()=>{
   let html=header()+'<div class="v2-metrics">'+[['Tổng từ',all.length],['Đã học',studied],['Đã thuộc',mastered],['Đến hạn ôn',review]].map(([s,n])=>'<div class="v2-box"><span class="muted">'+s+'</span><strong>'+n.toLocaleString('vi-VN')+'</strong></div>').join('')+'</div>';
   if(!all.length)return html+'<div class="v2-box"><h3>Kho V2 chưa được xuất bản</h3><p>'+(!account?'Đăng nhập để học dữ liệu đã xuất bản và lưu tiến độ.':'Admin cần nhập và xuất bản bộ Master. Bộ từ mẫu vẫn dùng được.')+'</p><button class="btn btn-ghost" onclick="shelfVocab(\'system\')">Mở bộ mẫu</button></div>';
   html+='<form class="v2-box" onsubmit="event.preventDefault();VocabularyV2.filter()"><h3>Chọn nội dung học</h3><div class="v2-filters"><label>Từ hoặc nghĩa<input id="v2Query" value="'+attr(f.q)+'" placeholder="deadline, hợp đồng..."></label>'+select('v2Level','Cấp độ',R.levels.map(x=>[x,x]),f.level)+select('v2Part','Part',Array.from({length:7},(_,i)=>[i+1,'Part '+(i+1)]),f.part)+select('v2Topic','Chủ đề',topics.map(x=>[x,x]),f.topic)+'<label>Tiến độ<select id="v2Progress">'+[['all','Tất cả'],['new','Chưa học'],['due','Đến hạn ôn'],['known','Đã thuộc']].map(([v,t])=>'<option value="'+v+'" '+(v===f.mode?'selected':'')+'>'+t+'</option>').join('')+'</select></label></div><div class="v2-actions"><button class="btn btn-primary btn-sm">Áp dụng bộ lọc</button><button type="button" class="btn btn-ghost btn-sm" onclick="VocabularyV2.reset()">Đặt lại</button><button type="button" class="btn btn-ghost btn-sm" onclick="VocabularyV2.review()">Ôn hôm nay</button></div></form>';
-  html+='<div class="v2-box"><h3>Chọn chế độ · '+list.length+' mục phù hợp</h3><p class="muted">Mỗi lượt tối đa 20 từ; ưu tiên từ đến hạn rồi đến từ mới.</p><div class="v2-modes">'+Object.entries(modes).map(([id,name])=>'<button class="btn btn-ghost" '+(!list.length?'disabled':'')+' onclick="VocabularyV2.start(\''+id+'\')">'+name+'</button>').join('')+'</div><p class="muted">Luyện điền từ chỉ dùng ví dụ có chứa nguyên từ. Luyện họ từ sẽ mở khi dữ liệu họ từ được kiểm định.</p></div>';
+  html+='<div class="v2-box"><h3>Chọn chế độ · '+list.length+' mục phù hợp</h3><p class="muted">Mỗi lượt tối đa 20 từ; ưu tiên từ đến hạn rồi đến từ mới.</p><div class="v2-modes">'+Object.entries(modes).map(([id,name])=>'<button class="btn btn-ghost" '+(!list.length?'disabled':'')+' onclick="VocabularyV2.start(\''+id+'\')">'+name+'</button>').join('')+'</div><p class="muted">Luyện điền từ chỉ dùng ví dụ có chứa nguyên từ. Họ từ sử dụng bộ câu luyện riêng được biên soạn cho Part 5.</p></div>';
   html+='<div class="v2-box"><div class="v2-actions"><h3>Danh sách từ</h3><span>Trang '+(page+1)+'/'+Math.max(1,Math.ceil(list.length/PAGE))+'</span><button class="btn btn-ghost btn-sm" '+(page===0?'disabled':'')+' onclick="VocabularyV2.page(-1)">Trước</button><button class="btn btn-ghost btn-sm" '+((page+1)*PAGE>=list.length?'disabled':'')+' onclick="VocabularyV2.page(1)">Sau</button></div><div class="v2-list">'+list.slice(page*PAGE,(page+1)*PAGE).map((w,i)=>'<div class="v2-word"><div><b>'+clean(w.word)+'</b> <small>'+clean(w.type||'')+'</small><p>'+clean(w.meaning)+'</p><small>'+clean(w.level||'')+' · '+clean((w.topics||[w.topic]).filter(Boolean).join(', '))+'</small></div><button class="btn btn-ghost btn-sm" aria-label="Phát âm" onclick="VocabularyV2.speakByIndex('+i+')">Nghe</button><button class="btn btn-ghost btn-sm" onclick="VocabularyV2.single('+i+')">Học</button></div>').join('')+'</div></div>';
   return html;
  }
@@ -47,11 +47,23 @@ const VocabularyV2=(()=>{
   if(!items.length){sayNotice('Chưa có từ phù hợp cho chế độ này.');renderView('vocab');return;}
   sessionV={mode,items,index:0,flipped:false,answered:null,options:[],score:0,complete:false};prepare();renderView('vocab');
  }
- function start(mode){if(!modes[mode])return;let list=order(filtered());if(mode==='blank')list=list.filter(w=>R.blankExample(w));if(['choice','listen','blank','match'].includes(mode)){const field=mode==='listen'||mode==='blank'?'word':'meaning';list=list.filter(w=>R.choices(w,pool(),field).length===4);}begin(mode,list.slice(0,mode==='match'?4:20));}
+ function start(mode){
+  if(!modes[mode])return;let list=order(filtered());
+  if(mode==='wordform'){
+   const available=new Set(list.map(w=>w.id));const forms=R.shuffle(R.wordForms(pool()).filter(x=>available.has(x.word.id))).slice(0,20);
+   if(!forms.length){sayNotice('Không có câu họ từ phù hợp bộ lọc. Thử đặt lại bộ lọc.');renderView('vocab');return;}
+   sessionV={mode,items:forms.map(x=>x.word),forms,index:0,flipped:false,answered:null,options:[],score:0,complete:false};prepare();renderView('vocab');return;
+  }
+  if(mode==='blank')list=list.filter(w=>R.blankExample(w));
+  if(['choice','listen','blank'].includes(mode)){const field=mode==='choice'?'meaning':'word',all=pool();const selected=[];for(const w of list){if(R.choices(w,all,field).length===4)selected.push(w);if(selected.length===20)break;}list=selected;}
+  if(mode==='match'){const seen=new Set();list=list.filter(w=>{const k=R.key(w.meaning);if(!k||seen.has(k))return false;seen.add(k);return true;});if(list.length<2){sayNotice('Cần ít nhất 2 từ có nghĩa khác nhau để ghép.');return;}}
+  begin(mode,list.slice(0,mode==='match'?4:20));
+ }
  function prepare(){
   const s=sessionV,w=s.items[s.index];s.flipped=false;s.answered=null;s.options=[];
   if(!w)return;
   if(['choice','listen','blank'].includes(s.mode))s.options=R.choices(w,pool(),s.mode==='choice'?'meaning':'word');
+  if(s.mode==='wordform')s.options=R.shuffle(s.forms[s.index].options);
   if(s.mode==='match')s.options=R.shuffle(s.items.filter(x=>!s.matched?.includes(x.id)).map(x=>x.meaning).filter((x,i,a)=>a.indexOf(x)===i));
  }
  function single(i){const w=filtered()[page*PAGE+i];if(w)begin('flash',[w]);}
@@ -69,6 +81,7 @@ const VocabularyV2=(()=>{
   }else{
    if(s.mode==='listen'||s.mode==='dictation')html+='<h3>Nghe phát âm và '+(s.mode==='dictation'?'gõ từ':'chọn từ')+'</h3><button class="btn btn-primary" onclick="VocabularyV2.speak()">Phát âm</button>';
    else if(s.mode==='blank')html+='<h3>'+clean(R.blankExample(w))+'</h3>';
+   else if(s.mode==='wordform')html+='<h3>'+clean(s.forms[s.index].question)+'</h3><p class="muted">Chọn dạng từ phù hợp với vị trí trống.</p>';
    else html+='<h3>'+clean(w.word)+'</h3>';
    if(s.answered===null){
     if(s.mode==='dictation')html+='<form onsubmit="event.preventDefault();VocabularyV2.answerText()"><label>Nhập từ tiếng Anh<input id="v2Answer" autocomplete="off" spellcheck="false" required></label><button class="btn btn-primary">Kiểm tra</button></form>';
