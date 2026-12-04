@@ -1,0 +1,4 @@
+let mode='login';
+const $=id=>document.getElementById(id);
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('active',x===b));$('submitBtn').textContent=mode==='login'?'Đăng nhập':'Tạo tài khoản';$('password').autocomplete=mode==='login'?'current-password':'new-password';$('authMessage').textContent=''});
+$('authForm').onsubmit=async e=>{e.preventDefault();$('submitBtn').disabled=true;$('authMessage').textContent='Đang xử lý...';try{const r=await fetch('/api/auth/'+mode,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:$('email').value,password:$('password').value})});const data=await r.json();if(!r.ok)throw Error(data.error||'Có lỗi');location.href='index.html';}catch(err){$('authMessage').textContent=err.message;$('submitBtn').disabled=false}};
