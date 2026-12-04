@@ -3,3 +3,5 @@ assets/audio/*
 assets/images/*
 !assets/audio/.gitkeep
 !assets/images/.gitkeep
+storage/*.sqlite
+storage/*.sqlite-*
