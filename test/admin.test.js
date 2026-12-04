@@ -8,12 +8,23 @@ const {spawn}=require('node:child_process');
 const net=require('node:net');
 test('Admin V2: auth, Part 2, edit, duplicate, legacy data and publishing',async t=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'toeic-admin-'));
- fs.mkdirSync(path.join(dir,'js'));fs.copyFileSync(path.join(__dirname,'..','js','exam-rules.js'),path.join(dir,'js','exam-rules.js'));
+ fs.mkdirSync(path.join(dir,'js'));
+ for(const f of ['exam-rules.js','vocab-rules.js'])fs.copyFileSync(path.join(__dirname,'..','js',f),path.join(dir,'js',f));
  for(const f of ['server.js','auth-store.js'])fs.copyFileSync(path.join(__dirname,'..',f),path.join(dir,f));
  const socket=net.createServer();await new Promise(resolve=>socket.listen(0,'127.0.0.1',resolve));const port=socket.address().port;await new Promise(resolve=>socket.close(resolve));
  const child=spawn(process.execPath,['server.js'],{cwd:dir,env:{...process.env,PORT:String(port),ADMIN_PASSWORD:'test-password-123',COOKIE_SECURE:'0'},stdio:['ignore','pipe','pipe']});
- t.after(async()=>{if(child.exitCode===null){child.kill();await new Promise(resolve=>child.once('exit',resolve));}fs.rmSync(dir,{recursive:true,force:true});});
- await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(Error('Server did not start')),10000);child.stdout.on('data',b=>{if(String(b).includes('MinhtuanHanToeic:')){clearTimeout(timeout);resolve();}});child.once('exit',code=>{clearTimeout(timeout);reject(Error('Server exited '+code));});});
+ let stderr='',stdout='';
+ child.stderr.on('data',b=>{stderr=(stderr+String(b)).slice(-12000);});
+ child.stdout.on('data',b=>{stdout=(stdout+String(b)).slice(-12000);});
+ const closed=new Promise(resolve=>child.once('close',resolve));
+ t.after(async()=>{if(child.exitCode===null&&child.signalCode===null)child.kill();await closed;fs.rmSync(dir,{recursive:true,force:true,maxRetries:5,retryDelay:100});});
+ await new Promise((resolve,reject)=>{
+  const fail=msg=>{clearTimeout(timeout);reject(Error(msg+'\n'+stderr+'\n'+stdout));};
+  const timeout=setTimeout(()=>fail('Server did not start'),10000);
+  child.stdout.on('data',()=>{if(stdout.includes('MinhtuanHanToeic:')){clearTimeout(timeout);resolve();}});
+  child.once('error',e=>fail('Server spawn failed: '+e.message));
+  child.once('close',(code,signal)=>fail('Server exited '+code+(signal?' ('+signal+')':'')));
+ });
  const base='http://127.0.0.1:'+port;let cookie='';
  async function api(url,method='GET',body){const r=await fetch(base+'/api/'+url,{method,headers:{'content-type':'application/json',cookie},body:body===undefined?undefined:JSON.stringify(body)});return {status:r.status,value:await r.json(),cookie:r.headers.get('set-cookie')};}
  assert.equal((await api('admin/content')).status,401);
@@ -44,8 +55,21 @@ test('Admin V2: auth, Part 2, edit, duplicate, legacy data and publishing',async
  for(let i=0;i<4;i++)assert.equal((await api('admin/questions','POST',{...payload,setId:groupSet.id,part:6,options:['A','B','C','D'],groupId:group.id})).status,201);
  assert.equal((await api('admin/sets/'+groupSet.id,'PATCH',{published:true})).status,200);
  await api('admin/sets/'+groupSet.id,'PATCH',{published:false});
+ // Test the V2 import path through HTTP, not only the shared rules.
+ const words=[{term:'Invoice',meaning_vi:'hóa đơn',parts:[5,6],topics:['Tài chính'],level:'Beginner'},{term:'invoice',meaning_vi:'hóa đơn'},{term:'receipt',meaning_vi:'biên nhận'}];
+ const preview=await api('admin/vocab-import','POST',{words,preview:true});
+ assert.equal(preview.status,200);assert.equal(preview.value.added,2);assert.equal(preview.value.skipped,1);
+ assert.equal((await api('admin/content')).value.vocabWords.length,0);
+ const imported=await api('admin/vocab-import','POST',{words,preview:false});
+ assert.equal(imported.status,200);assert.equal(imported.value.added,2);
+ const collectionId=imported.value.collectionId;
+ const repeated=await api('admin/vocab-import','POST',{words,preview:false});
+ assert.equal(repeated.status,200);assert.equal(repeated.value.added,0);
+ const afterImport=(await api('admin/content')).value;
+ assert.equal(afterImport.vocabWords.length,2);assert.equal(afterImport.vocabCollections.find(c=>c.id===collectionId).published,false);
+ assert.equal((await api('admin/vocab-collections/'+collectionId,'PATCH',{published:true})).status,200);
  const student=await api('auth/register','POST',{email:'test@example.com',password:'student-password-123'});assert.equal(student.status,201);cookie=student.cookie.split(';')[0];
- const published=await api('content');assert.equal(published.value.questions.length,2);assert.ok(published.value.questions.every(x=>!Object.hasOwn(x,'answer')));
+ const published=await api('content');assert.equal(published.value.questions.length,2);assert.ok(published.value.questions.every(x=>!Object.hasOwn(x,'answer')));assert.equal(published.value.vocabWords.length,2);assert.equal(published.value.vocabWords.find(w=>w.word==='Invoice').meaning,'hóa đơn');
  assert.equal((await api('admin/content')).status,401);
  assert.equal((await api('admin/users')).status,401);
  const learnerCookie=cookie;cookie=login.cookie.split(';')[0];
