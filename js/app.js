@@ -41,8 +41,8 @@ async function loadAccount() {
   } catch(e) {accountStatus='error';console.warn('Không tải được tài khoản',e);}
 }
 function updateAccountButton(){const b=document.getElementById('accountBtn');if(b)b.textContent=account?(state.profile.name||'Hồ sơ'):'Đăng nhập';}
-function openAccount(){if(account)go('profile');else location.href=currentView==='vocab'?'auth.html?next=vocab':'auth.html';}
-async function logoutAccount(){try{await saveQueue;}catch(e){alert('Tiến độ chưa lưu được; thử lại khi server hoạt động.');return;}await fetch('/api/auth/logout',{method:'POST'});account=null;localStorage.removeItem(LS_KEY);localStorage.removeItem(SESSION_KEY);location.href='index.html';}
+function openAccount(){if(account)go('profile');else location.href='auth.html?next='+encodeURIComponent(currentView);}
+async function logoutAccount(){try{await saveQueue;}catch(e){alert('Tiến độ chưa lưu được; thử lại khi server hoạt động.');return;}await fetch('/api/auth/logout',{method:'POST'});account=null;localStorage.removeItem(LS_KEY);localStorage.removeItem(SESSION_KEY);location.replace('index.html');}
 
 
 // Dữ liệu mặc định khi mở lần đầu (giống ảnh chụp: streak 1, đã làm 2 câu)
@@ -103,7 +103,7 @@ async function loadVocabulary(){
 }
 async function retryVocabulary(){await loadAccount();await loadVocabulary();}
 async function bootLearning(){
-  if(location.hash==='#vocab')go('vocab');
+  appNavigation.init();
   await loadAccount();
   await Promise.all([loadPublishedQuestions(),loadVocabulary()]);
   restoreSession();updateHero();updateAccountButton();
@@ -136,8 +136,15 @@ const NAV_MORE = [
 ];
 let currentView = "home";
 
-function go(view) {
+const appNavigation=AppNavigation.create({history,location,apply:applyAppRoute});
+window.addEventListener('popstate',()=>appNavigation.pop());
+function go(view){if(view==='admin'){location.href='admin.html';return;}appNavigation.go(view);}
+function navigateVocab(route,replace=false){appNavigation[replace?'replace':'go']('vocab',route);}
+function backVocab(route){appNavigation.backVocab(route);}
+function applyAppRoute(route) {
+  const view=route.view;
   if(view!=='vocab'&&typeof speechSynthesis!=='undefined')speechSynthesis.cancel();
+  if(view==='vocab')VocabularyV2.restoreRoute(route.vocab);
   currentView = view;
   document.getElementById("homeView").style.display = view === "home" ? "" : "none";
   document.getElementById("appView").style.display = view === "home" ? "none" : "block";
@@ -199,11 +206,9 @@ function initLanding() {
   document.getElementById("featureGrid").innerHTML = feats.map(f =>
     '<div class="card"><div class="icon-tile ' + f[4] + '">' + f[0] + "</div><h3>" + f[1] + "</h3><p>" + f[2] + '</p><p style="margin-top:10px"><a href="#" onclick="go(\'' + f[3] + '\');return false">Mở ngay →</a></p></div>').join("");
 
-  // Từ vựng theo chủ đề (số từ thật từng chủ đề)
-  document.getElementById("topicGrid").innerHTML = VOCAB_TOPICS.map((t, i) => {
-    const n = allVocab().filter(w => w.topic === t).length;
-    return '<div class="card"><div class="icon-tile tile-teal"><img src="assets/icons/book-open.svg" alt="Sách mở" style="width:26px;height:26px"></div><h3>' + t + "</h3><p>" + n + ' từ mẫu trong chủ đề này.</p><p style="margin-top:10px"><a href="#" onclick="go(\'vocab\');return false">Khám phá →</a></p></div>';
-  }).join("");
+  // Landing is an introduction, not a second vocabulary bank.
+  document.getElementById("topicGrid").innerHTML = ['Văn phòng','Tuyển dụng','Tài chính','Du lịch','Mua sắm','Vận chuyển'].map(t=>
+    '<div class="card"><div class="icon-tile tile-teal"><img src="assets/icons/book-open.svg" alt="" style="width:26px;height:26px"></div><h3>'+t+'</h3><p>Học theo nhóm chủ đề trong kho Master.</p><p style="margin-top:10px"><a href="#" onclick="go(\'vocab\');return false">Bắt đầu học →</a></p></div>').join("");
 
   // 4 game từ vựng
   const games = [["🎯", "Trắc nghiệm nghĩa", "Chọn nghĩa đúng của từ."], ["⌨️", "Điền từ", "Điền từ còn thiếu vào câu."], ["🎧", "Nghe và gõ lại", "Nghe giọng máy đọc rồi gõ lại từ."], ["🃏", "Flashcard nhanh", "Lật thẻ liên tục, chấm nhớ/quên."]];
@@ -233,18 +238,6 @@ function flipDemo() {
   demoFlipped = !demoFlipped;
   document.getElementById("demoWord").textContent = demoFlipped ? "ngân sách" : "budget";
   document.getElementById("demoMean").textContent = demoFlipped ? "Từ đồng nghĩa: fund, allowance — Ví dụ: We need to plan the budget for next year." : "Bấm để xem nghĩa…";
-}
-
-// Tra từ nhanh ở landing (tra thật trong bộ từ)
-function lookupWord() {
-  const q = document.getElementById("dictInput").value.trim().toLowerCase();
-  const box = document.getElementById("dictResult");
-  if (!q) { box.innerHTML = '<p class="muted">Gõ 1 từ trong bộ từ mẫu để xem phiên âm, nghĩa, ví dụ và từ đồng nghĩa.</p>'; return; }
-  const w = allVocab().find(v => v.word.toLowerCase() === q) ||
-    allVocab().find(v => v.word.toLowerCase().includes(q));
-  box.innerHTML = w
-    ? "<h3>" + esc(w.word) + " <span class='muted'>" + esc(w.phonetic) + " · " + esc(w.type) + "</span></h3><p><b>" + esc(w.meaning) + "</b></p><p>Ví dụ: " + esc(w.example) + "</p><p class='muted'>Đồng nghĩa: " + esc((w.synonyms || []).join(", ")) + "</p>"
-    : "<p>Không tìm thấy từ “" + esc(q) + "” trong bộ từ mẫu. Thử: deadline, budget, contract…</p>";
 }
 
 // ---------- 3. RENDER: điều hướng tới từng trang ----------
@@ -558,38 +551,8 @@ function reviewError(qid) {
   persistSession(); renderSession();
 }
 
-// ---------- Từ vựng (A8) ----------
-let vocabShelf='v2', vocabCollection=null, vocabIdx=0, vocabFlipped=false, gameWord=null;
-function shelfVocab(name){if(vocabShelf==='v2'&&name!=='v2')VocabularyV2.leave();vocabShelf=name;vocabCollection=null;vocabIdx=0;vocabFlipped=false;renderView('vocab');}
-function openVocab(id){vocabCollection=id;vocabIdx=0;vocabFlipped=false;renderView('vocab');}
-function vocabWords(){if(vocabShelf==='mine')return state.myVocab;if(!vocabCollection)return [];
-  if(vocabCollection.startsWith('sample:'))return SAMPLE_VOCAB.filter(w=>w.topic===vocabCollection.slice(7));
-  return publishedWords.filter(w=>w.collectionId===vocabCollection);
-}
-function viewVocab(){
- if(vocabShelf==='v2')return VocabularyV2.render();
- let html='<div class="study-header"><span class="eyebrow">VOCABULARY</span><h2>Học từ theo bộ và chủ đề</h2><p>Chọn bộ từ, lật thẻ để xem nghĩa rồi tự đánh giá mức độ nhớ.</p></div>';
- html+='<div class="shelf-tabs"><button onclick="shelfVocab(\'v2\')">Kho từ vựng V2</button><button class="'+(vocabShelf==='system'?'active':'')+'" onclick="shelfVocab(\'system\')">Bộ từ vựng hệ thống</button><button class="'+(vocabShelf==='mine'?'active':'')+'" onclick="shelfVocab(\'mine\')">Bộ sưu tập của tôi ('+state.myVocab.length+')</button></div>';
- if(vocabShelf==='system'&&!vocabCollection){
-   const groups=[...new Set(publishedCollections.map(c=>c.category||'TOEIC'))];
-   html+='<div class="category-pills"><span class="badge">Bộ mẫu</span>'+groups.map(x=>'<span class="badge">'+esc(x)+'</span>').join('')+'</div>';
-   html+='<div class="collection-grid">'+VOCAB_TOPICS.map((t,i)=>'<button class="collection-card tone-'+i%4+'" onclick="openVocab(\'sample:'+t+'\')"><small>BỘ MẪU · '+SAMPLE_VOCAB.filter(w=>w.topic===t).length+' TỪ</small><strong>'+esc(t)+'</strong><span>Học bộ này →</span></button>').join('')+
-     publishedCollections.map((c,i)=>{const cover=/^assets\/images\/[a-zA-Z0-9_.-]+$/.test(c.cover||'')?' style="background-image:linear-gradient(90deg,rgba(83,18,22,.82),rgba(83,18,22,.20)),url(\''+esc(c.cover)+'\')"':'';return '<button class="collection-card tone-'+i%4+'"'+cover+' onclick="openVocab(\''+c.id+'\')"><small>'+esc(c.category||'TOEIC')+' · '+publishedWords.filter(w=>w.collectionId===c.id).length+' TỪ</small><strong>'+esc(c.title)+'</strong><span>Học bộ này →</span></button>'}).join('')+'</div>';
-   return html;
- }
- const words=vocabWords(),w=words[vocabIdx%Math.max(words.length,1)];
- if(vocabShelf==='system')html+='<button class="text-button" onclick="openVocab(null)">← Tất cả bộ từ</button>';
- html+='<div class="deck-layout"><div><h3>'+esc(vocabShelf==='mine'?'Từ của tôi':vocabCollection?.startsWith('sample:')?vocabCollection.slice(7):publishedCollections.find(c=>c.id===vocabCollection)?.title||'Bộ từ')+'</h3><p class="muted">'+words.length+' từ · '+(words.length?Math.min(vocabIdx+1,words.length):0)+'/'+words.length+'</p>';
- if(w)html+='<div class="flip-card '+(vocabFlipped?'flipped':'')+'" id="flipCard" role="button" tabindex="0" aria-label="Lật thẻ từ vựng" onclick="flipVocab()" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();flipVocab()}"><div class="flip-inner"><div class="flip-face"><span class="eyebrow">TỪ VỰNG</span><strong>'+esc(w.word)+'</strong><span>'+esc(w.phonetic||'')+' · '+esc(w.type||'')+'</span><small>Bấm để xem nghĩa ↻</small></div><div class="flip-face flip-back"><span class="eyebrow">NGHĨA</span><strong>'+esc(w.meaning)+'</strong><p>'+esc(w.example||'')+'</p><small>Bấm để lật lại ↻</small></div></div></div><div class="deck-actions"><button class="btn btn-ghost btn-sm" onclick="gradeCurrentVocab(0)">Chưa nhớ</button><button class="btn btn-primary btn-sm" onclick="gradeCurrentVocab(1)">Đã nhớ</button><button class="btn btn-ghost btn-sm" onclick="nextVocab()">Từ tiếp →</button></div>';
- else html+='<div class="panel">Bộ này chưa có từ. Admin có thể thêm nội dung sau.</div>';
- html+='</div><aside class="word-list"><h3>Danh sách từ</h3>'+words.map((x,i)=>'<button class="word-row '+(i===vocabIdx?'active':'')+'" onclick="vocabIdx='+i+';vocabFlipped=false;renderView(\'vocab\')"><b>'+esc(x.word)+'</b><span>'+esc(x.meaning)+'</span></button>').join('')+'</aside></div>';
- if(vocabShelf==='mine')html+='<div class="panel"><h3>Thêm từ của bạn</h3><div class="two-col"><div><label>Từ</label><input type="text" id="nwWord"></div><div><label>Nghĩa</label><input type="text" id="nwMean"></div></div><p style="margin-top:12px"><button class="btn btn-primary btn-sm" onclick="addMyVocab()">Thêm từ</button></p></div>';
- return html;
-}
-function flipVocab(){vocabFlipped=!vocabFlipped;document.getElementById('flipCard')?.classList.toggle('flipped',vocabFlipped);}
-function nextVocab(){const words=vocabWords();if(!words.length)return;vocabIdx=(vocabIdx+1)%words.length;vocabFlipped=false;renderView('vocab');}
-function gradeCurrentVocab(grade){const w=vocabWords()[vocabIdx];if(!w)return;const x=state.vocabState[w.id]||{box:1};x.box=grade?Math.min(5,x.box+1):1;state.vocabState[w.id]=x;state.xp+=5;saveState();nextVocab();}
-function addMyVocab(){const word=document.getElementById('nwWord').value.trim(),meaning=document.getElementById('nwMean').value.trim();if(!word||!meaning)return alert('Nhập đủ từ và nghĩa nhé.');state.myVocab.push({id:Date.now(),word,meaning,type:'',phonetic:'',example:'',synonyms:[],topic:'Của tôi'});saveState();renderView('vocab');}
+// ---------- Từ vựng: thống nhất một giao diện, không dùng bộ mẫu cũ ----------
+function viewVocab(){return VocabularyV2.render();}
 // ---------- Lý thuyết (8 mục) ----------
 let theorySection=1, theoryLesson=null, theoryQuery='';
 function selectTheorySection(id){theorySection=id;theoryLesson=null;theoryQuery='';renderView('theory');}

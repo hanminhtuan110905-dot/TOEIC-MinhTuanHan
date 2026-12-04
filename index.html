@@ -92,7 +92,7 @@
     <div class="container">
       <div class="center"><span class="eyebrow">Vocabulary TOEIC</span>
         <h2>Học từ vựng theo chủ đề TOEIC</h2>
-        <p class="lead">Mỗi từ đều có phiên âm, audio mẫu, nghĩa tiếng Việt và câu ví dụ để hiểu rõ cách dùng.</p>
+        <p class="lead">Học theo chủ đề, cấp độ và Part, nghe phát âm và ôn từ theo tiến độ riêng.</p>
       </div>
       <div class="grid grid-3" id="topicGrid"><!-- JS điền --></div>
       <div class="center" style="margin-top:24px"><button class="btn btn-primary" onclick="go('vocab')">Khám phá từ vựng →</button></div>
@@ -136,17 +136,7 @@
     </div>
   </section>
 
-  <!-- Tra từ nhanh -->
-  <section class="section alt">
-    <div class="container" style="max-width:760px">
-      <div class="center"><span class="eyebrow">Tra từ nhanh</span><h2>Tra từ trong bộ từ của bạn</h2></div>
-      <div class="panel">
-        <label for="dictInput">Từ cần tra</label>
-        <input type="text" id="dictInput" placeholder="Ví dụ: deadline, budget…" oninput="lookupWord()">
-        <div id="dictResult" style="margin-top:12px"><p class="muted">Gõ 1 từ trong bộ từ mẫu để xem phiên âm, nghĩa, ví dụ và từ đồng nghĩa.</p></div>
-      </div>
-    </div>
-  </section>
+
 
   <!-- Cài đặt dạng app -->
   <section class="section">
@@ -186,6 +176,7 @@
 
 <script src="js/data.js"></script>
 <script src="js/vocab-rules.js"></script>
+<script src="js/navigation.js"></script>
 <script src="js/vocab-v2.js"></script>
 <script src="js/app.js"></script>
 </body>
