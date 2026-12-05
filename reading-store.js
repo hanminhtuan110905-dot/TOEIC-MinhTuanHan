@@ -23,7 +23,7 @@ function createStore(filename,{seed=[],clock=Date.now,rand=Math.random}={}){
    db.prepare('INSERT INTO reading_meta(key,value) VALUES(?,?)').run('seed-v1','1');
   }});
  }
- function matchUnits(u,filter){return (!filter.part||u.part===Number(filter.part))&&(!filter.status||u.status===filter.status)&&(!filter.topic||u.topic===filter.topic)&&(!filter.level||u.level===filter.level)&&(!filter.q||R.norm([u.title,u.topic,u.source,...u.documents.map(d=>d.text),...u.questions.map(q=>q.question)].join(' ')).includes(R.norm(filter.q)));}
+ function matchUnits(u,filter){return (!filter.part||u.part===Number(filter.part))&&(!filter.status||u.status===filter.status)&&(!filter.topic||u.topic===filter.topic)&&(!filter.level||u.level===filter.level)&&(!filter.q||R.norm([u.id,u.title,u.topic,u.source,...u.documents.map(d=>d.text),...u.questions.map(q=>q.question)].join(' ')).includes(R.norm(filter.q)));}
  function brief(u){return {id:u.id,part:u.part,title:u.title,topic:u.topic,level:u.level,source:u.source,status:u.status,documentCount:u.documents.length,count:u.questions.length,updated:u.updated};}
  function adminList(filter={}){
   const all=allUnits(),list=all.filter(u=>matchUnits(u,filter));
