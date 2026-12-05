@@ -9,8 +9,8 @@ const net=require('node:net');
 test('Admin V2: auth, Part 2, edit, duplicate, legacy data and publishing',async t=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'toeic-admin-'));
  fs.mkdirSync(path.join(dir,'js'));
- for(const f of ['exam-rules.js','vocab-rules.js'])fs.copyFileSync(path.join(__dirname,'..','js',f),path.join(dir,'js',f));
- for(const f of ['server.js','auth-store.js'])fs.copyFileSync(path.join(__dirname,'..',f),path.join(dir,f));
+ for(const f of ['exam-rules.js','vocab-rules.js','reading-rules.js'])fs.copyFileSync(path.join(__dirname,'..','js',f),path.join(dir,'js',f));
+ for(const f of ['server.js','auth-store.js','reading-store.js','reading-routes.js','reading-seed.js'])fs.copyFileSync(path.join(__dirname,'..',f),path.join(dir,f));
  const socket=net.createServer();await new Promise(resolve=>socket.listen(0,'127.0.0.1',resolve));const port=socket.address().port;await new Promise(resolve=>socket.close(resolve));
  const child=spawn(process.execPath,['server.js'],{cwd:dir,env:{...process.env,PORT:String(port),ADMIN_PASSWORD:'test-password-123',COOKIE_SECURE:'0'},stdio:['ignore','pipe','pipe']});
  let stderr='',stdout='';
@@ -29,6 +29,8 @@ test('Admin V2: auth, Part 2, edit, duplicate, legacy data and publishing',async
  async function api(url,method='GET',body){const r=await fetch(base+'/api/'+url,{method,headers:{'content-type':'application/json',cookie},body:body===undefined?undefined:JSON.stringify(body)});return {status:r.status,value:await r.json(),cookie:r.headers.get('set-cookie')};}
  assert.equal((await api('admin/content')).status,401);
  assert.equal((await api('vocab/library')).status,401);
+ assert.equal((await api('reading/summary')).status,401);
+ assert.equal((await fetch(base+'/reading-seed.js')).status,404);
  const login=await api('admin/login','POST',{password:'test-password-123'});assert.equal(login.status,200);cookie=login.cookie.split(';')[0];
  const set=(await api('admin/sets','POST',{title:'Part 2 test',level:'Beginner'})).value;
  assert.equal((await api('admin/sets/'+set.id,'PATCH',{published:true})).status,400);
@@ -72,6 +74,11 @@ test('Admin V2: auth, Part 2, edit, duplicate, legacy data and publishing',async
  assert.equal(adminPreview.status,200);assert.equal(adminPreview.value.access,'admin-preview');assert.equal(adminPreview.value.words.length,2);assert.equal(adminPreview.value.masterPublished,false);
  const student=await api('auth/register','POST',{email:'test@example.com',password:'student-password-123'});assert.equal(student.status,201);cookie=student.cookie.split(';')[0];
  const learnerDraft=await api('vocab/library');assert.equal(learnerDraft.status,200);assert.equal(learnerDraft.value.access,'learner');assert.equal(learnerDraft.value.words.length,0);
+ const readingSummary=await api('reading/summary');assert.equal(readingSummary.status,200);assert.equal(readingSummary.value.counts[5],30);assert.equal(readingSummary.value.fullReady,true);
+ const readingAttempt=await api('reading/attempts','POST',{mode:'exam',full:true});assert.equal(readingAttempt.status,201);const ra=readingAttempt.value;assert.equal(ra.units.flatMap(u=>u.questions).length,100);assert.ok(ra.units.every(u=>u.questions.every(q=>!Object.hasOwn(q,'answer'))));
+ const rq0=ra.units[0].questions[0];const saved=await api('reading/attempts/'+ra.id,'PATCH',{questionId:rq0.id,answer:0,index:0});assert.equal(saved.status,200);assert.equal(saved.value.answers[rq0.id],0);assert.ok(!Object.hasOwn(saved.value.units[0].questions[0],'answer'));
+ const finished=await api('reading/attempts/'+ra.id+'/submit','POST',{});assert.equal(finished.status,200);assert.equal(finished.value.result.total,100);assert.equal(finished.value.result.answered,1);assert.ok(Object.hasOwn(finished.value.units[0].questions[0],'answer'));
+ assert.equal((await api('reading/history')).value.total,1);
  const learnerSession=cookie;cookie=login.cookie.split(';')[0];
  assert.equal((await api('admin/vocab-collections/'+collectionId,'PATCH',{published:true})).status,200);
  cookie=learnerSession;

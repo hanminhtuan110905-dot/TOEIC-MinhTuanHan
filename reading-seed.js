@@ -1,5 +1,5 @@
 'use strict';
-// Original starter material; not official ETS or copied course questions.
+// Original TOEIC-style starter, not official ETS or course material.
 module.exports=[
   {
     "part": 5,
@@ -18,7 +18,7 @@ module.exports=[
           "to invoice"
         ],
         "answer": 0,
-        "explanation": "Sau the cần danh từ làm tân ngữ của review; invoice là hóa đơn. Invoiced là phân từ, invoiceable là tính từ, to invoice là động từ nguyên mẫu.",
+        "explanation": "Sau the cần danh từ chỉ chứng từ của đơn hàng. Invoice là hóa đơn; invoiced là phân từ, invoiceable là tính từ (có thể lập hóa đơn), to invoice là động từ nguyên mẫu.",
         "translation": "Bộ phận kế toán sẽ xem xét hóa đơn trước khi giải ngân.",
         "skill": "Từ loại"
       }
@@ -498,10 +498,10 @@ module.exports=[
           "cancel",
           "complete",
           "borrow",
-          "deliver"
+          "repair"
         ],
         "answer": 1,
-        "explanation": "Complete a form là điền đầy đủ biểu mẫu; cancel hủy, borrow mượn, deliver giao không phù hợp yêu cầu.",
+        "explanation": "Complete a form là điền đầy đủ biểu mẫu. Cancel là hủy, borrow là mượn, repair là sửa chữa thiết bị; không phù hợp yêu cầu điền và gửi lại biểu mẫu.",
         "translation": "Vui lòng điền mẫu đính kèm và gửi lại trước buổi trưa.",
         "skill": "Từ vựng"
       }
@@ -701,7 +701,7 @@ module.exports=[
       {
         "title": "Office printer maintenance",
         "text": "The printer on the third floor will be unavailable [1] 9 A.M. to noon on Thursday. During this period, employees may use the printer near reception. Please [2] any urgent printing before Thursday morning. [3] A technician will inspect the device and replace worn parts. We appreciate your [4] while the work is being carried out.",
-        "translation": "Máy in tầng ba không hoạt động từ 9 giờ đến trưa thứ Năm. Trong thời gian này, nhân viên có thể dùng máy in gần lễ tân. Hãy hoàn tất việc in gấp trước sáng thứ Năm. Kỹ thuật viên sẽ kiểm tra và thay linh kiện mòn. Cảm ơn sự kiên nhẫn trong thời gian bảo trì."
+        "translation": "Máy in tầng ba không hoạt động từ 9 giờ đến trưa thứ Năm. Trong thời gian này, nhân viên có thể dùng máy in gần lễ tân. Hãy hoàn tất việc in gấp trước sáng thứ Năm. Kỹ thuật viên sẽ kiểm tra và thay linh kiện mòn. Cảm ơn sự kiên nhẫn trong thời gian bảo trì. Việc bảo trì thuộc lịch dịch vụ định kỳ."
       }
     ],
     "questions": [
@@ -769,7 +769,7 @@ module.exports=[
       {
         "title": "Order 4821",
         "text": "Dear Ms. Green,\nThank you for your recent order. We are pleased to confirm that your desk lamp has been [1]. It should arrive within three business days. [2], the replacement bulb you requested is temporarily out of stock. We expect to receive more bulbs next week. [3] You will not be charged an additional delivery fee. Please contact us if you have any [4].\nCustomer Service",
-        "translation": "Cảm ơn đơn hàng. Đèn bàn đã được gửi đi và sẽ đến trong ba ngày làm việc. Tuy nhiên bóng đèn thay thế tạm hết hàng, dự kiến có thêm tuần tới. Sẽ gửi riêng khi có hàng, không tính thêm phí giao."
+        "translation": "Cảm ơn đơn hàng. Đèn bàn đã được gửi đi và sẽ đến trong ba ngày làm việc. Tuy nhiên bóng đèn thay thế tạm hết hàng, dự kiến có thêm tuần tới. Sẽ gửi riêng khi có hàng, không tính thêm phí giao. Hãy liên hệ nếu có câu hỏi."
       }
     ],
     "questions": [
@@ -905,7 +905,7 @@ module.exports=[
       {
         "title": "A new lunch option",
         "text": "Harbor Café will open its second location on King Street next Monday. The new café is [1] larger than the original shop and offers additional seating. Customers can choose from a variety [2] sandwiches and salads. [3] The offer is valid through Friday only. The owner hopes the new location will be [4] with nearby office workers.",
-        "translation": "Harbor Café mở cơ sở thứ hai vào thứ Hai. Quán rộng hơn đáng kể và có thêm chỗ ngồi; khách chọn nhiều món sandwich và salad. Ưu đãi khai trương chỉ đến thứ Sáu. Chủ quán hy vọng thu hút nhân viên văn phòng gần đó."
+        "translation": "Harbor Café mở cơ sở thứ hai vào thứ Hai. Quán rộng hơn đáng kể và có thêm chỗ ngồi; khách chọn nhiều món sandwich và salad. Ưu đãi khai trương chỉ đến thứ Sáu. Chủ quán hy vọng thu hút nhân viên văn phòng gần đó. Nhân dịp khai trương, mọi đơn ăn trưa được giảm 10%."
       }
     ],
     "questions": [
@@ -973,7 +973,7 @@ module.exports=[
       {
         "title": "Westfield Library",
         "text": "The second floor of Westfield Library will be closed June 3–5 for carpet replacement. The first-floor reading room and book return desk will operate as usual. Computer access will be available in the community room on the ground floor. All reserved books must be collected by June 7.",
-        "translation": ""
+        "translation": "Thư viện Westfield đóng tầng hai từ ngày 3 đến 5/6 để thay thảm. Phòng đọc tầng một và quầy trả sách vẫn hoạt động. Khách dùng máy tính ở phòng cộng đồng tầng trệt. Sách đã đặt phải được lấy chậm nhất 7/6."
       }
     ],
     "questions": [
@@ -1028,7 +1028,7 @@ module.exports=[
       {
         "title": "To: Oliver Reed | From: Dana Fox",
         "text": "Hi Oliver,\nOur delivery of display shelves was originally due Tuesday. The supplier has requested a one-day delay because its truck needs repairs. Please reschedule the installation crew for Thursday morning instead of Wednesday afternoon. The store will still reopen on Saturday.\nDana",
-        "translation": ""
+        "translation": "Oliver thân mến, kệ trưng bày vốn được giao thứ Ba. Nhà cung cấp xin lùi một ngày vì xe tải cần sửa. Hãy chuyển lịch đội lắp đặt từ chiều thứ Tư sang sáng thứ Năm. Cửa hàng vẫn mở lại thứ Bảy. Dana."
       }
     ],
     "questions": [
@@ -1083,7 +1083,7 @@ module.exports=[
       {
         "title": "River Museum",
         "text": "Visit our photography exhibition, open daily 10 A.M.–5 P.M. through August 31. Adult tickets cost $12; children under 12 enter free with a paying adult. Purchase tickets online to avoid the ticket counter.",
-        "translation": ""
+        "translation": "Triển lãm nhiếp ảnh mở hằng ngày 10 giờ–17 giờ đến hết 31/8. Vé người lớn 12 đô la; trẻ dưới 12 tuổi đi cùng người lớn mua vé được miễn phí. Mua vé trực tuyến để không phải đến quầy."
       }
     ],
     "questions": [
@@ -1125,7 +1125,7 @@ module.exports=[
       {
         "title": "Project chat",
         "text": "09:10 Mia: Has anyone checked the figures for the presentation?\n09:12 Leon: I checked the sales figures, but the expense totals still need updating.\n09:14 Mia: I'll update the expenses before lunch. Can you send the final slides to Raj at 2?\n09:16 Leon: Sure. Raj wants the slides as a PDF, not a PowerPoint file.",
-        "translation": ""
+        "translation": "9:10 Mia: Có ai kiểm tra số liệu thuyết trình chưa?\n9:12 Leon: Tôi đã kiểm tra doanh số, nhưng tổng chi phí cần cập nhật.\n9:14 Mia: Tôi sẽ cập nhật trước bữa trưa. Bạn gửi slide cuối cho Raj lúc 2 giờ được không?\n9:16 Leon: Được. Raj muốn PDF, không phải PowerPoint."
       }
     ],
     "questions": [
@@ -1180,7 +1180,7 @@ module.exports=[
       {
         "title": "Barton Home — receipt",
         "text": "Purchase date: April 4\nItem: Electric kettle — $36\nPayment: Credit card\nReturns: Within 30 days of purchase, with receipt. Opened electrical goods may be exchanged for the same model only if defective. Unopened items may be refunded to the original payment method.",
-        "translation": ""
+        "translation": "Ngày mua 4/4. Ấm điện 36 đô la, thanh toán thẻ tín dụng. Trả hàng trong 30 ngày, kèm hóa đơn. Đồ điện đã mở chỉ được đổi cùng mẫu nếu bị lỗi. Đồ chưa mở có thể hoàn tiền về phương thức thanh toán ban đầu."
       }
     ],
     "questions": [
@@ -1235,7 +1235,7 @@ module.exports=[
       {
         "title": "Small Business Workshop — July 18",
         "text": "09:00 Registration\n09:30 Marketing basics — Hall A\n11:00 Budget planning — Hall B\n12:00 Lunch\n13:00 Customer service — Hall A\n14:30 Networking — Hall C\nParticipants should collect name badges at registration.",
-        "translation": ""
+        "translation": "Hội thảo doanh nghiệp nhỏ 18/7: 9:00 đăng ký; 9:30 marketing cơ bản phòng A; 11:00 lập ngân sách phòng B; 12:00 ăn trưa; 13:00 dịch vụ khách hàng phòng A; 14:30 giao lưu phòng C. Lấy thẻ tên khi đăng ký."
       }
     ],
     "questions": [
@@ -1290,7 +1290,7 @@ module.exports=[
       {
         "title": "Greenway Cycles expands",
         "text": "Greenway Cycles, a bicycle repair shop on Lake Road, has opened a larger workshop next door. The owner, Ana Silva, said the expansion was necessary because repair bookings had doubled over the past year. The shop has hired two mechanics and now offers Saturday appointments. It will continue selling bicycles at its original location.",
-        "translation": ""
+        "translation": "Cửa hàng sửa xe đạp Greenway Cycles mở xưởng lớn hơn ngay bên cạnh trên đường Lake. Chủ cửa hàng Ana Silva cho biết cần mở rộng vì số lịch hẹn sửa xe tăng gấp đôi trong năm qua. Cửa hàng thuê thêm hai thợ và có lịch hẹn thứ Bảy, vẫn bán xe ở địa điểm cũ."
       }
     ],
     "questions": [
@@ -1345,7 +1345,7 @@ module.exports=[
       {
         "title": "Northline Hotel — Receptionist",
         "text": "We are hiring a full-time receptionist for our downtown hotel. Applicants must have at least one year of customer service experience and be available on weekends. Knowledge of a second language is preferred but not required. Apply by emailing a résumé to careers@northline.example by September 12. Interviews will take place the following week.",
-        "translation": ""
+        "translation": "Khách sạn Northline tuyển lễ tân toàn thời gian tại trung tâm. Cần ít nhất một năm kinh nghiệm dịch vụ khách hàng và làm được cuối tuần. Biết ngoại ngữ thứ hai là lợi thế, không bắt buộc. Gửi CV qua email trước hoặc đúng 12/9. Phỏng vấn vào tuần sau."
       }
     ],
     "questions": [
@@ -1400,7 +1400,7 @@ module.exports=[
       {
         "title": "Lakeside Park",
         "text": "The walking path along the north shore will be closed from October 8 to 11 while workers repair a damaged railing. Visitors can still access the picnic area using the south entrance. The bicycle rental kiosk will remain open, but rentals must be returned by 4 P.M. during the closure.",
-        "translation": ""
+        "translation": "Lối đi ven bờ phía bắc công viên Lakeside đóng từ 8–11/10 để sửa lan can hư hỏng. Vẫn có thể vào khu picnic bằng lối phía nam. Quầy thuê xe đạp vẫn mở, nhưng phải trả xe trước hoặc đúng 16 giờ trong thời gian đóng lối."
       }
     ],
     "questions": [
@@ -1455,7 +1455,7 @@ module.exports=[
       {
         "title": "From: Accounts | Subject: Invoice 502",
         "text": "Dear Ms. Cho,\nOur records show an outstanding balance of $240 for office supplies delivered on March 6. Payment was due April 5. If you have already paid, please send a copy of the receipt so we can update our records. Otherwise, please arrange payment by April 19. There is no late fee if payment is received by that date.",
-        "translation": ""
+        "translation": "Cô Cho thân mến, còn khoản 240 đô la chưa thanh toán cho văn phòng phẩm giao 6/3, hạn 5/4. Nếu đã trả, gửi bản sao hóa đơn để chúng tôi cập nhật hồ sơ. Nếu chưa, vui lòng thanh toán chậm nhất 19/4. Không tính phí trễ nếu nhận tiền trước hoặc đúng ngày đó."
       }
     ],
     "questions": [
@@ -1510,12 +1510,12 @@ module.exports=[
       {
         "title": "Venue quotation",
         "text": "Oak Conference Center\nRoom A: up to 40 guests — $300/day\nRoom B: up to 80 guests — $500/day\nProjector included. Refreshments: $8/person. Booking deposit: 20% of room fee. Cancellations at least seven days before the event receive a full deposit refund.",
-        "translation": ""
+        "translation": "Trung tâm hội nghị Oak: phòng A tối đa 40 khách, 300 đô/ngày; phòng B tối đa 80 khách, 500 đô/ngày. Có máy chiếu. Đồ ăn nhẹ và đồ uống 8 đô/người. Cọc 20% phí phòng. Hủy ít nhất bảy ngày trước sự kiện được hoàn đủ tiền cọc."
       },
       {
         "title": "Email — From: Nina | To: Oak Conference Center",
         "text": "We expect 62 attendees at our seminar on November 20. Please reserve Room B and provide refreshments for everyone. We will bring our own laptop. Could you confirm the deposit amount and send the invoice to our finance department?",
-        "translation": ""
+        "translation": "Chúng tôi dự kiến 62 người dự hội thảo 20/11. Xin đặt phòng B và phục vụ đồ ăn nhẹ cho tất cả. Chúng tôi mang máy tính xách tay. Vui lòng xác nhận tiền cọc và gửi hóa đơn cho bộ phận tài chính."
       }
     ],
     "questions": [
@@ -1596,12 +1596,12 @@ module.exports=[
       {
         "title": "Store announcement",
         "text": "Elm Office online sale, May 1–10: All desk chairs are 15% off. Orders over $150 qualify for free standard delivery. Express delivery is available for $20, regardless of order value. Standard delivery takes 4–6 business days.",
-        "translation": ""
+        "translation": "Giảm giá trực tuyến Elm Office 1–10/5: ghế bàn làm việc giảm 15%. Đơn trên 150 đô được miễn phí giao tiêu chuẩn; giao nhanh 20 đô bất kể giá trị đơn. Giao tiêu chuẩn mất 4–6 ngày làm việc."
       },
       {
         "title": "Order confirmation — May 5",
         "text": "Order 761: Two desk chairs, original price $100 each. Sale discount applied: $30. Subtotal: $170. Shipping: Standard, $0. Estimated arrival: May 12. Delivery address: 18 Hill Street.",
-        "translation": ""
+        "translation": "Xác nhận đơn 761 ngày 5/5: hai ghế, giá gốc 100 đô mỗi chiếc, giảm 30 đô, tạm tính 170 đô. Giao tiêu chuẩn miễn phí, dự kiến đến 12/5 tại 18 Hill Street."
       }
     ],
     "questions": [
@@ -1682,17 +1682,17 @@ module.exports=[
       {
         "title": "Travel policy",
         "text": "Employees may claim economy train fares and accommodation up to $130 per night. Keep all receipts. Meals are reimbursed up to $35 per day. Submit expense reports within 10 days of returning.",
-        "translation": ""
+        "translation": "Nhân viên được hoàn tiền vé tàu hạng phổ thông và phòng tối đa 130 đô/đêm. Giữ hóa đơn. Tiền ăn tối đa 35 đô/ngày. Nộp báo cáo trong 10 ngày sau khi trở về."
       },
       {
         "title": "Hotel booking",
         "text": "Morgan Lee — June 10–12 (2 nights)\nCity Inn: $125 per night, breakfast included.\nTotal room charge: $250.\nCheck-out by 11 A.M.",
-        "translation": ""
+        "translation": "Morgan Lee ở City Inn từ 10–12/6, hai đêm, 125 đô/đêm, gồm bữa sáng. Tổng 250 đô, trả phòng trước hoặc đúng 11 giờ."
       },
       {
         "title": "Email — Morgan to Finance",
         "text": "I returned from the trade fair on June 12. My round-trip train ticket cost $86. I paid $30 for meals on June 11. All receipts are attached. Please let me know if any additional forms are required.",
-        "translation": ""
+        "translation": "Tôi về từ hội chợ ngày 12/6. Vé tàu khứ hồi 86 đô. Tôi trả 30 đô tiền ăn ngày 11/6. Đã đính kèm mọi hóa đơn. Xin cho biết có cần mẫu bổ sung không."
       }
     ],
     "questions": [
@@ -1773,17 +1773,17 @@ module.exports=[
       {
         "title": "Move schedule",
         "text": "July 21, 09:00: IT disconnects computers.\nJuly 21, 13:00: Moving company collects labeled boxes.\nJuly 22, 10:00: Furniture delivered to new office.\nJuly 23, 09:00: Staff return to work.",
-        "translation": ""
+        "translation": "21/7 9:00 IT ngắt kết nối máy tính; 13:00 đơn vị chuyển nhà lấy thùng đã dán nhãn. 22/7 10:00 giao nội thất tới văn phòng mới. 23/7 9:00 nhân viên trở lại làm việc."
       },
       {
         "title": "Staff memo",
         "text": "Pack personal items before leaving on July 20. Use blue labels for files and green labels for equipment. Computers must not be packed by employees; IT will handle them. The new office is at 42 Station Road.",
-        "translation": ""
+        "translation": "Đóng gói đồ cá nhân trước khi rời đi ngày 20/7. Nhãn xanh dương cho hồ sơ, xanh lá cho thiết bị. Không tự đóng gói máy tính; IT phụ trách. Văn phòng mới tại 42 Station Road."
       },
       {
         "title": "Message — Operations to IT",
         "text": "The moving company confirmed the schedule. Please test all network connections on July 22 after the furniture arrives. The reception desk must be ready before staff return on July 23.",
-        "translation": ""
+        "translation": "Đơn vị chuyển nhà đã xác nhận lịch. Hãy kiểm tra mạng ngày 22/7 sau khi nội thất đến. Quầy lễ tân phải sẵn sàng trước khi nhân viên trở lại ngày 23/7."
       }
     ],
     "questions": [
@@ -1864,17 +1864,17 @@ module.exports=[
       {
         "title": "Event flyer",
         "text": "Saturday, September 6 — Community Garden Day\n10:00 Planting demonstration\n11:30 Garden tour\n13:00 Lunch break\n14:00 Composting workshop\nAdmission is free. Registration required for the composting workshop, limited to 20 participants.",
-        "translation": ""
+        "translation": "Ngày vườn cộng đồng thứ Bảy 6/9: 10:00 hướng dẫn trồng cây; 11:30 tham quan; 13:00 nghỉ trưa; 14:00 hội thảo ủ phân. Vào cửa miễn phí. Hội thảo ủ phân phải đăng ký, tối đa 20 người."
       },
       {
         "title": "Registration email",
         "text": "Dear Jordan,\nYour registration for the 14:00 composting workshop is confirmed. Please check in at the information desk by 13:45. Bring gardening gloves; all other materials will be provided.",
-        "translation": ""
+        "translation": "Jordan thân mến, đăng ký hội thảo ủ phân 14:00 đã được xác nhận. Làm thủ tục tại bàn thông tin trước hoặc đúng 13:45. Mang găng làm vườn; các vật liệu khác được cung cấp."
       },
       {
         "title": "Weather notice — September 5",
         "text": "Due to expected rain, the planting demonstration will move indoors to Hall 2. The garden tour has been canceled. All other activities will proceed as scheduled.",
-        "translation": ""
+        "translation": "Do dự báo mưa, buổi hướng dẫn trồng cây chuyển vào phòng 2. Hủy tham quan vườn. Các hoạt động khác giữ nguyên lịch."
       }
     ],
     "questions": [
