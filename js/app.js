@@ -138,7 +138,7 @@ let currentView = "home";
 
 const appNavigation=AppNavigation.create({history,location,apply:applyAppRoute});
 window.addEventListener('popstate',()=>appNavigation.pop());
-function go(view){if(view==='admin'){location.href='admin.html';return;}appNavigation.go(view);}
+function go(view){if(view==='admin'){location.href='admin.html';return;}if(view==='reading'){location.href='reading.html';return;}appNavigation.go(view);}
 function navigateVocab(route,replace=false){appNavigation[replace?'replace':'go']('vocab',route);}
 function backVocab(route){appNavigation.backVocab(route);}
 function applyAppRoute(route) {
@@ -198,7 +198,7 @@ function initLanding() {
     ["<img src='assets/icons/book-open.svg' alt='' style='width:26px;height:26px'>", "Từ vựng", "Flashcard SRS, game, tự thêm từ của bạn.", "vocab", "tile-teal"],
     ["<img src='assets/icons/book-open.svg' alt='' style='width:26px;height:26px'>", "Ngữ pháp", "8 chuyên đề trọng tâm, ví dụ + bài tập củng cố.", "theory", "tile-green"],
     ["🎧", "Listening", "Trình phát audio, chỉnh tốc độ, transcript. Đang chờ mp3 thật.", "practice", "tile-yellow"],
-    ["📄", "Reading", "Part 6–7: đoạn văn bên trái, câu hỏi bên phải.", "practice", "tile-purple"],
+    ["📄", "Reading", "Part 5–7: luyện theo dạng, bộ đề và thi thử 75 phút.", "reading", "tile-purple"],
     ["❌", "Sổ lỗi sai", "Tự gom câu sai, luyện lại đến khi đúng 2 lần liên tiếp.", "errors", "tile-orange"],
     ["🗺️", "Lộ trình học", "Dựng theo mục tiêu và ngày thi, tick từng mục.", "roadmap", "tile-blue"],
     ["📊", "Thống kê", "Tỉ lệ đúng theo các lần làm bài.", "stats", "tile-green"]
@@ -340,7 +340,7 @@ function resumeSession() {
 }
 restoreSession();
 let practiceSkill = "listening", practicePart = 0;
-function choosePracticeSkill(skill) { practiceSkill=skill; practicePart=0; renderView('practice'); }
+function choosePracticeSkill(skill) { if(skill==='reading'){location.href='reading.html';return;}practiceSkill=skill; practicePart=0; renderView('practice'); }
 function choosePracticePart(part) { practicePart=part; renderView('practice'); }
 function viewPracticeMenu() {
   const listening=practiceSkill==='listening', parts=listening?[1,2,3,4]:[5,6,7];
@@ -680,5 +680,5 @@ initLanding();
 updateAccountButton();
 bootLearning();
 
-function viewMockLibrary(){const sets=publishedSets.filter(s=>['full','mini'].includes(s.kind));return '<div class="study-header"><span class="eyebrow">TOEIC TEST CENTER</span><h2>Thi thử TOEIC</h2><p>Chọn đề đã xuất bản. Đề mẫu chỉ dùng để thử giao diện.</p></div>'+ (sets.length?sets.map(s=>{const n=allQuestions().filter(q=>q.setId===s.id).length;return '<article class="panel"><span class="badge">'+(s.kind==='full'?'Full Test':'Mini Test')+'</span><h3>'+esc(s.title)+'</h3><p>'+n+' câu · '+esc(s.level||'')+'</p><button class="btn btn-primary" data-exam-id="'+esc(s.id)+'" onclick="beginPublishedExam(this.dataset.examId)">Bắt đầu thi →</button></article>';}).join(''):'<div class="panel">Chưa có Full Test hoặc Mini Test đã xuất bản.</div>')+'<div class="panel"><h3>Thử giao diện bằng câu hiện có</h3><button class="btn btn-ghost" onclick="startSession(\'mini\')">Mini Test mẫu</button></div>';}
+function viewMockLibrary(){const sets=publishedSets.filter(s=>['full','mini'].includes(s.kind));return '<div class="study-header"><span class="eyebrow">TOEIC TEST CENTER</span><h2>Thi thử TOEIC</h2><p>Chọn đề đã xuất bản. Đề mẫu chỉ dùng để thử giao diện.</p></div><div class="panel"><h3>Reading Test Center</h3><p>100 câu · 75 phút · Chấm điểm máy chủ, lưu lịch sử và sổ lỗi riêng.</p><a class="btn btn-primary" href="reading.html">Mở Reading →</a></div>'+ (sets.length?sets.map(s=>{const n=allQuestions().filter(q=>q.setId===s.id).length;return '<article class="panel"><span class="badge">'+(s.kind==='full'?'Full Test':'Mini Test')+'</span><h3>'+esc(s.title)+'</h3><p>'+n+' câu · '+esc(s.level||'')+'</p><button class="btn btn-primary" data-exam-id="'+esc(s.id)+'" onclick="beginPublishedExam(this.dataset.examId)">Bắt đầu thi →</button></article>';}).join(''):'<div class="panel">Chưa có Full Test hoặc Mini Test đã xuất bản.</div>')+'<div class="panel"><h3>Thử giao diện bằng câu hiện có</h3><button class="btn btn-ghost" onclick="startSession(\'mini\')">Mini Test mẫu</button></div>';}
 function beginPublishedExam(id){const s=publishedSets.find(s=>s.id===id);if(s&&['full','mini'].includes(s.kind))startSession(s.kind,0,s.id);}

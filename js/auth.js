@@ -2,7 +2,7 @@ let mode='login';
 const $=id=>document.getElementById(id);
 const next=new URLSearchParams(location.search).get('next');
 const allowed=['home','practice','theory','vocab','errors','roadmap','stats','settings','soon','profile','dashboard','mock','placement'];
-const destination='index.html'+(allowed.includes(next)&&next!=='home'?'#'+next:'');
+const destination=next==='reading'?'reading.html': 'index.html'+(allowed.includes(next)&&next!=='home'?'#'+next:'');
 let authSubmitting=false;
 async function skipLoginIfSignedIn(){
  if(authSubmitting)return;
