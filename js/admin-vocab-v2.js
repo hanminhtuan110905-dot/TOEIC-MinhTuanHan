@@ -17,6 +17,18 @@ $('v2Import').onclick=async()=>{
  b.disabled=true;status.textContent='Đang kiểm tra...';
  try{
   const data=JSON.parse(await file.text());const words=Array.isArray(data)?data:data.words;
+  if(data.revision){
+   const p=await api('/api/admin/vocab-revision','POST',{revision:data.revision,preview:true});
+   const summary=p.updated+' mục sửa · '+p.already+' đã cập nhật · '+p.conflicts+' khác bản gốc · '+p.reviewed+' đã được admin kiểm định · '+p.missing+' không có trong Master.';
+   status.textContent=summary;
+   if(!p.updated)return;
+   const examples=p.examples.map(x=>x.word+': '+x.oldMeaning+' ('+x.oldType+') → '+x.newMeaning+' ('+x.newType+')').join('\n');
+   if(!confirm(summary+'\n\n'+examples+'\n\nChỉ sửa trường nội dung khớp bản gốc, tự sao lưu content.json; không xóa từ hay đổi ID. Áp dụng?'))return;
+   const result=await api('/api/admin/vocab-revision','POST',{revision:data.revision,preview:false,fingerprint:p.fingerprint});
+   selectedCollection=result.collectionId;resetAdminVocabPage();await refresh();
+   status.textContent='Đã cập nhật '+result.updated+' mục. Giữ nguyên ID, xuất bản và tiến độ. Sao lưu: '+(result.backup||'không có thay đổi')+'. '+result.conflicts+' mục khác bản gốc và '+result.reviewed+' mục đã kiểm định được giữ nguyên.';
+   return;
+  }
   const preview=await api('/api/admin/vocab-import','POST',{words,preview:true});
   const summary=preview.input+' mục · '+preview.added+' mục mới · '+preview.skipped+' trùng trong Master · '+preview.duplicatesOtherCollections+' đã có ở bộ cũ (giữ nguyên bộ cũ).';
   status.textContent=summary;

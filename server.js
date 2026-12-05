@@ -91,6 +91,20 @@ const server=http.createServer(async(req,res)=>{try{
  if(url.pathname==='/api/admin/users-summary'&&req.method==='GET')return reply(res,200,auth.userCounts());
  let d=read();
  if(url.pathname==='/api/admin/content'&&req.method==='GET')return reply(res,200,d);
+ if(url.pathname==='/api/admin/vocab-revision'&&req.method==='POST'){
+   const b=await body(req,12*1024*1024);d=read();
+   if(typeof b.preview!=='boolean')return reply(res,400,{error:'Thiếu lựa chọn xem trước hoặc cập nhật'});
+   const plan=vocabRules.planRevision(d,b.revision);
+   // Preview and apply must refer to the same set of changes and original values.
+   const fingerprint=crypto.createHash('sha256').update(JSON.stringify({version:plan.stats.version,updates:plan.updates.map(x=>({id:x.word.id,current:x.word,fields:x.fields})),stats:plan.stats})).digest('hex');
+   if(b.preview)return reply(res,200,{...plan.stats,fingerprint});
+   if(b.fingerprint!==fingerprint)return reply(res,409,{error:'Dữ liệu đã thay đổi. Hãy xem trước lại trước khi cập nhật.'});
+   if(!plan.updates.length)return reply(res,200,plan.stats);
+   const backupName='content-before-vocab-revision-'+Date.now()+'-'+crypto.randomUUID()+'.json';
+   fs.copyFileSync(db,path.join(store,backupName),fs.constants.COPYFILE_EXCL);
+   vocabRules.applyRevision(plan);write(d);
+   return reply(res,200,{...plan.stats,backup:backupName});
+ }
  if(url.pathname==='/api/admin/vocab-import'&&req.method==='POST'){
    const b=await body(req,12*1024*1024);d=read();
    if(typeof b.preview!=='boolean')return reply(res,400,{error:'Thiếu lựa chọn xem trước hoặc nhập'});

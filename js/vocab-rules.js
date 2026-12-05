@@ -57,6 +57,41 @@ function applyImport(db,plan){
  db.vocabWords.push(...plan.items);
  return plan.stats;
 }
+// A correction package updates existing lexical fields only. Never changes IDs,
+// progress, collections, publishing state, or reviewed/admin-edited content.
+const revisionLimits={meaning:500,type:80,meanings:0,example:1000,exampleVi:1000,phonetic:160,ipaUk:160,ipaUs:160,meaningOrigin:120,posOrigin:120,exampleOrigin:120,ipaUkOrigin:120,ipaUsOrigin:120};
+function revisionValue(k,v){return k==='meanings'?strings(v,20,500):text(v,revisionLimits[k]);}
+function eqRevision(k,a,b){return JSON.stringify(revisionValue(k,a))===JSON.stringify(revisionValue(k,b));}
+function planRevision(db,revision){
+ if(revision?.schema!=='toeic-master-revision-v1'||typeof revision.version!=='string'||!/^[-a-zA-Z0-9.]{1,80}$/.test(revision.version)||!Array.isArray(revision.rows)||revision.rows.length<1||revision.rows.length>5000)throw Error('File cập nhật từ vựng không hợp lệ');
+ const master=db.vocabCollections.find(c=>c.masterKey==='toeic-master-v2');
+ if(!master)throw Error('Chưa có kho Master. Hãy nhập file đầy đủ trước.');
+ const existing=new Map();
+ for(const w of db.vocabWords.filter(w=>w.collectionId===master.id)){const k=key(w.word);if(existing.has(k))throw Error('Kho Master có từ trùng: '+w.word);existing.set(k,w);}
+ const stats={version:revision.version,collectionId:master.id,input:revision.rows.length,updated:0,already:0,missing:0,reviewed:0,conflicts:0,examples:[],skipped:[]};
+ const updates=[],seen=new Set();
+ const skip=(term,reason)=>{stats[reason]++;if(stats.skipped.length<25)stats.skipped.push({term,reason});};
+ for(const r of revision.rows){
+  if(!r||typeof r.term!=='string'||!r.term.trim()||!r.before||!r.after||typeof r.before!=='object'||typeof r.after!=='object'||Array.isArray(r.before)||Array.isArray(r.after))throw Error('Mục sửa không hợp lệ');
+  const k=key(r.term);if(seen.has(k))throw Error('Trùng mục sửa: '+r.term);seen.add(k);
+  const before=Object.keys(r.before),after=Object.keys(r.after);
+  if(!after.length||!['meaning','type','example','exampleVi','meanings'].every(x=>Object.hasOwn(r.before,x))||after.some(x=>!Object.hasOwn(r.before,x)))throw Error('Thiếu dữ liệu đối chiếu: '+r.term);
+  for(const [field,value] of [...Object.entries(r.before),...Object.entries(r.after)]){
+   if(!Object.hasOwn(revisionLimits,field))throw Error('Không được sửa trường '+field);
+   if(field==='meanings'?(!Array.isArray(value)||value.length>20||value.some(x=>typeof x!=='string'||x.length>500)):(typeof value!=='string'||value.length>revisionLimits[field]))throw Error('Giá trị không hợp lệ: '+r.term+' / '+field);
+  }
+  if(Object.hasOwn(r.after,'meaning')&&!r.after.meaning.trim()||Object.hasOwn(r.after,'type')&&!r.after.type.trim())throw Error('Nghĩa hoặc từ loại bị trống: '+r.term);
+  const w=existing.get(k);if(!w){skip(r.term,'missing');continue;}
+  if(after.every(x=>eqRevision(x,w[x],r.after[x]))){stats.already++;continue;}
+  if(w.reviewStatus==='reviewed'){skip(r.term,'reviewed');continue;}
+  if(before.some(x=>!eqRevision(x,w[x],r.before[x]))){skip(r.term,'conflicts');continue;}
+  const fields=Object.fromEntries(after.map(x=>[x,revisionValue(x,r.after[x])]));
+  updates.push({word:w,fields});stats.updated++;
+  if(stats.examples.length<8)stats.examples.push({word:w.word,oldMeaning:w.meaning,newMeaning:fields.meaning??w.meaning,oldType:w.type||'',newType:fields.type??w.type});
+ }
+ return {stats,updates};
+}
+function applyRevision(plan){for(const {word,fields} of plan.updates)Object.assign(word,fields);return plan.stats;}
 function blankExample(w){
  const s=text(w.example,1000),term=text(w.word,100);if(!s||!term)return '';
  const escaped=term.replace(/[.*+?^$(){}|[\]\\]/g,'\\$&');
@@ -108,6 +143,12 @@ const wordFormRows=[
  ['The company plans to _____ a new product.','develop','development','developer','developed'],
  ['The research and _____ team is testing a prototype.','development','develop','developer','developed']
 ];
-function wordForms(pool){const byTerm=new Map(pool.map(w=>[key(w.word),w]));return wordFormRows.filter(r=>byTerm.has(key(r[1]))).map(r=>({word:byTerm.get(key(r[1])),question:r[0],options:r.slice(1)}));}
-return {DAY,levels,key,schedule,due,matches,wordFields,planImport,applyImport,blankExample,shuffle,choices,wordForms};
+function wordForms(pool){const byTerm=new Map(pool.map(w=>[key(w.word),w]));return wordFormRows.filter(r=>byTerm.has(key(r[1]))).map(r=>{
+ let word=byTerm.get(key(r[1]));
+ // The curated sentence requires the VERB, while the dictionary entry may
+ // intentionally teach the NOUN (fresh produce). Do not display the wrong sense.
+ if(r[1]==='produce')word={...word,type:'v',meaning:'sản xuất, tạo ra',meanings:['sản xuất, tạo ra','n: nông sản'],phonetic:'/prəˈduːs/',ipaUk:'/prəˈdjuːs/',ipaUs:'/prəˈduːs/',ipaUkOrigin:'AI lexical review; contextual verb',ipaUsOrigin:'AI lexical review; contextual verb',example:'The factory can produce five hundred units per day.',exampleVi:'Nhà máy có thể sản xuất năm trăm sản phẩm mỗi ngày.'};
+ return {word,question:r[0],options:r.slice(1)};
+});}
+return {DAY,levels,key,schedule,due,matches,wordFields,planImport,applyImport,planRevision,applyRevision,blankExample,shuffle,choices,wordForms};
 });
