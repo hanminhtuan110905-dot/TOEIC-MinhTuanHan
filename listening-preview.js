@@ -4,24 +4,27 @@ const path=require('node:path');
 const crypto=require('node:crypto');
 const rules=require('./js/exam-rules');
 const packs = [
- { fixture: require('./.listening-preview.json'), directory: '.intern-listening-media' },
- { fixture: require('./.listening-economy-vol1-test01.json'), directory: '.economy-vol1-test01-media' }
+ { fixture: require('./.listening-preview.json'), directories: ['.intern-listening-media'] },
+ { fixture: require('./.listening-economy-vol1-test01.json'), prefix: 'economy-v1-t01-',
+  directories: ['.economy-vol1-media', '.economy-vol1-test01-media'] },
+ { fixture: require('./.listening-economy-vol1-tests02-10.json'), prefix: 'economy-v1-',
+  directories: ['.economy-vol1-media'] }
 ];
 const media = new Map();
-for (const {fixture, directory} of packs) {
+for (const {fixture, directories, prefix = ''} of packs) {
  for (const asset of [...fixture.questions, ...fixture.groups].flatMap(item => [item.audio, item.image]).filter(Boolean)) {
-  const filename = path.basename(asset).replace(/^economy-v1-t01-/, '');
-  media.set(asset, { directory, filename });
+  const filename = path.basename(asset).slice(prefix.length);
+  media.set(asset, { directories, filename });
  }
 }
 const assets = [...media.keys()];
 function mediaFile(root, asset) {
- const { directory, filename } = media.get(asset);
- return path.join(root, directory, filename);
+ const { directories, filename } = media.get(asset);
+ return directories.map(directory => path.join(root, directory, filename)).find(isFile);
 }
 function isFile(filename){return fs.statSync(filename,{throwIfNoEntry:false})?.isFile()===true;}
 function loadPreview(root){
- const exists = asset => isFile(mediaFile(root, asset));
+ const exists = asset => Boolean(mediaFile(root, asset));
  const fixture = packs.reduce((catalogue, pack) => withPreview(catalogue, pack.fixture),
   { sets: [], questions: [], groups: [] });
  const sets = fixture.sets.map(set => {
@@ -40,7 +43,9 @@ function loadPreview(root){
 }
 async function readPreviewMedia(root,asset){
  if (!media.has(asset)) throw Error('Unknown Listening asset');
- const data = await fs.promises.readFile(mediaFile(root, asset));
+ const file = mediaFile(root, asset);
+ if (!file) throw Error('Missing Listening asset');
+ const data = await fs.promises.readFile(file);
  if(crypto.createHash('sha256').update(data).digest('hex')!==path.parse(media.get(asset).filename).name)throw Error('Listening asset checksum mismatch');
  return data;
 }

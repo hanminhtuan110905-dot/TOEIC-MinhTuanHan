@@ -12,13 +12,14 @@ function openListeningBook(id) {
 
 function viewListeningLibrary() {
   const books = new Map();
-  const titles = { intern: "Intern", "economy-v1-t01": "Economy Vol 1 – Test 01" };
+  const titles = { intern: "Intern", "economy-v1": "Economy Vol 1" };
   for (const set of publishedSets.filter(item => item.listeningBook)) {
-    if (!books.has(set.listeningBook)) {
-      books.set(set.listeningBook, { title: titles[set.listeningBook], lessons: [] });
-    }
-    books.get(set.listeningBook).lessons.push(set);
+    const bookId = set.listeningBook === "economy-v1-t01" ? "economy-v1" : set.listeningBook;
+    if (!books.has(bookId)) books.set(bookId, { title: titles[bookId], lessons: [] });
+    books.get(bookId).lessons.push(set);
   }
+  const economy = books.get("economy-v1");
+  if (economy) economy.lessons.sort((a, b) => a.id.localeCompare(b.id));
   for (const set of publishedSets.filter(item => !item.listeningBook)) {
     const counts = new Map();
     for (const question of publishedQuestions) {

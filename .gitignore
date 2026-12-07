@@ -7,3 +7,4 @@ storage/*.sqlite
 storage/*.sqlite-*
 /.intern-listening-media/
 /.economy-vol1-test01-media/
+/.economy-vol1-media/
