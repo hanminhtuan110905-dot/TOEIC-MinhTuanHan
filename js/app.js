@@ -395,7 +395,7 @@ function startTimer() {
 function renderSession() {
   const v = document.getElementById("view");
   const q = session.questions[session.idx];
-  if (q.listeningBook === "intern") {
+  if (q.listeningBook) {
     renderListeningSession(v, q);
     return;
   }
@@ -463,8 +463,8 @@ async function pickAnswer(i, index = session.idx) {
   const active = session;
   const q = active.questions[index];
   active.answers[q.id] = i;
-  const intern = q.listeningBook === "intern";
-  if (intern) {
+  const pilotListening = Boolean(q.listeningBook);
+  if (pilotListening) {
     persistSession();
     renderSession();
   }
@@ -478,8 +478,8 @@ async function pickAnswer(i, index = session.idx) {
     } catch { /* Keep the selected answer available for submission. */ }
   }
   if (session !== active) return;
-  if (!intern) persistSession();
-  if (!intern || document.getElementById("listeningWork")) renderSession();
+  if (!pilotListening) persistSession();
+  if (!pilotListening || document.getElementById("listeningWork")) renderSession();
 }
 function toggleFlag(qid) { session.flagged[qid] = !session.flagged[qid]; persistSession(); renderSession(); }
 function jumpTo(i) { session.idx = i; persistSession(); renderSession(); }
@@ -497,7 +497,7 @@ async function submitSession() {
     try{const r=await fetch('/api/grade',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({ids:missing.map(q=>q.id)})});if(!r.ok)throw Error('Không chấm được đề. Kiểm tra kết nối rồi nộp lại.');const data=await r.json();for(const q of missing)Object.assign(q,data.result.find(x=>x.id===q.id));}
     catch(e){alert(e.message||'Không chấm được đề');return;}
   }
-  const isIntern = session.questions[0]?.listeningBook === "intern";
+  const listeningTitle = session.questions[0]?.listeningBook && publishedSets.find(set => set.id === session.setId)?.title;
   let correct = 0;
   const rows = session.questions.map((q, i) => {
     const ok = session.answers[q.id] === q.answer;
@@ -522,7 +522,7 @@ async function submitSession() {
   // Trang kết quả & phân tích
   const perPart = {};
   rows.forEach(r => { perPart[r.q.part] = perPart[r.q.part] || { c: 0, t: 0 }; perPart[r.q.part].t++; if (r.ok) perPart[r.q.part].c++; });
-  let html = '<h2>Kết quả</h2><div class="panel"><p style="font-size:22px">Tỉ lệ đúng: <b>' + state.lastScore + '%</b> <span class="muted">' + (isIntern ? "Bộ Intern" : "(bộ câu mẫu, không quy đổi TOEIC)") + '</span></p>' +
+  let html = '<h2>Kết quả</h2><div class="panel"><p style="font-size:22px">Tỉ lệ đúng: <b>' + state.lastScore + '%</b> <span class="muted">' + (listeningTitle ? esc(listeningTitle) : "(bộ câu mẫu, không quy đổi TOEIC)") + '</span></p>' +
     "<p>Đúng " + correct + "/" + session.questions.length + " câu · Đã trả lời " + Object.keys(session.answers).length + " câu.</p>" +
     "<p><b>Theo từng Part:</b></p>" + Object.keys(perPart).sort().map(p =>
       "<p>Part " + p + ": " + perPart[p].c + "/" + perPart[p].t + " đúng</p><div class='bar'><i style='width:" + Math.round(perPart[p].c / perPart[p].t * 100) + "%'></i></div>").join("") +
