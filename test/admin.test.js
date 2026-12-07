@@ -10,7 +10,7 @@ test('Admin V2: auth, Part 2, edit, duplicate, legacy data and publishing',async
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'toeic-admin-'));
  fs.mkdirSync(path.join(dir,'js'));
  for(const f of ['exam-rules.js','vocab-rules.js','reading-rules.js'])fs.copyFileSync(path.join(__dirname,'..','js',f),path.join(dir,'js',f));
- for(const f of ['server.js','auth-store.js','reading-store.js','reading-routes.js','reading-seed.js'])fs.copyFileSync(path.join(__dirname,'..',f),path.join(dir,f));
+ for(const f of ['server.js','auth-store.js','reading-store.js','reading-routes.js','reading-seed.js','listening-preview.js','.listening-preview.json'])fs.copyFileSync(path.join(__dirname,'..',f),path.join(dir,f));
  const socket=net.createServer();await new Promise(resolve=>socket.listen(0,'127.0.0.1',resolve));const port=socket.address().port;await new Promise(resolve=>socket.close(resolve));
  const child=spawn(process.execPath,['server.js'],{cwd:dir,env:{...process.env,PORT:String(port),ADMIN_PASSWORD:'test-password-123',COOKIE_SECURE:'0'},stdio:['ignore','pipe','pipe']});
  let stderr='',stdout='';

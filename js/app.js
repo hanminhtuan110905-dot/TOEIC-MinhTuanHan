@@ -367,6 +367,10 @@ function viewPracticeMenu() {
 // Bắt đầu 1 phiên làm bài. kind: practice | exam | placement | full | mini
 function startSession(kind, part, setId) {
   let qs = allQuestions().slice();
+  if (!setId && ["full","mini","placement"].includes(kind)) {
+    const localSets=new Set(publishedSets.filter(s=>s.level==="Bản test riêng").map(s=>s.id));
+    qs=qs.filter(q=>!localSets.has(q.setId));
+  }
   if (kind === "practice" || kind === "exam") qs = qs.filter(q => q.part === part && (setId === undefined || (q.setId||null) === setId));
   if ((kind === "full" || kind === "mini") && setId) qs = qs.filter(q=>q.setId===setId).sort((a,b)=>a.part-b.part);
   if (kind === "placement") qs = qs.slice(0, 6);
@@ -405,6 +409,8 @@ function renderSession() {
   const q = session.questions[session.idx];
   const isPractice = session.kind === "practice";
   const picked = session.answers[q.id];
+  const localListening = q.part <= 2 && publishedSets.some(s => s.id === q.setId && s.level === "Bản test riêng");
+  const hideSpoken = localListening && (!isPractice || picked === undefined);
   let html = '<h2>' + (session.kind === "full" ? (session.setId ? esc(publishedSets.find(s=>s.id===session.setId)?.title||"Full Test") : "Đề thử từ câu hiện có") : session.kind === "placement" ? "Test đầu vào (mẫu)" : session.kind === "mini" ? (session.setId ? esc(publishedSets.find(s=>s.id===session.setId)?.title||"Mini Test") : "Mini Test (mẫu)") : "Part " + session.part + " — " + (isPractice ? "Chế độ luyện" : "Chế độ thi")) + '</h2>';
   if (session.timeLimit) html += '<div id="timerBox" class="timer">⏱ Đang tính thời gian</div>';
   html += '<div class="notice">' + (q.setId ? 'Bộ đề đã xuất bản. ' : 'Câu mẫu — chờ dữ liệu thật. ') + '' + (isPractice ? "Chế độ luyện: chọn đáp án sẽ thấy đúng/sai và giải thích ngay." : "Chế độ thi: làm hết rồi mới xem kết quả.") + '</div>';
@@ -415,8 +421,8 @@ function renderSession() {
   if (q.passage) html += '<div class="two-col"><div><p>' + esc(q.passage) + '</p></div><div>';
   if (q.image && /^assets\/images\/[a-zA-Z0-9_.-]+$/.test(q.image)) html += '<img class="question-image" src="' + esc(q.image) + '" alt="Ảnh câu hỏi Part 1">';
   else if (q.part === 1) html += '<div class="image-placeholder">Ảnh Part 1 sẽ xuất hiện khi thêm đường dẫn <code>image</code> vào dữ liệu câu hỏi.</div>';
-  if (q.prompt) html += "<p>" + esc(q.prompt) + "</p>";
-  html += "<p><b>" + esc(q.question) + "</b></p>";
+  if (!hideSpoken && q.prompt) html += "<p>" + esc(q.prompt) + "</p>";
+  if (!hideSpoken) html += "<p><b>" + esc(q.question) + "</b></p>";
   // Audio mẫu: giọng máy đọc transcript (ghi rõ là mẫu, chưa có mp3 thật)
   if (q.part <= 4) {
     html += '<div class="audio-box"><button class="btn btn-ghost btn-sm" onclick="playSample(' + q.id + ')">▶ ' + (q.audio ? 'Nghe audio' : 'Nghe mẫu') + '</button>' +
@@ -428,7 +434,7 @@ function renderSession() {
     let cls = "opt";
     if (picked === i) cls += " selected";
     if (isPractice && picked !== undefined && q.answer !== undefined) cls += (i === q.answer ? " correct" : (i === picked ? " wrong" : ""));
-    return '<button class="' + cls + '" onclick="pickAnswer(' + i + ')">' + esc(op) + "</button>";
+    return '<button class="' + cls + '" onclick="pickAnswer(' + i + ')">' + esc(hideSpoken ? "ABCD"[i] : op) + "</button>";
   }).join("");
   if (q.passage) html += "</div></div>";
   // Giải thích ngay ở chế độ luyện
