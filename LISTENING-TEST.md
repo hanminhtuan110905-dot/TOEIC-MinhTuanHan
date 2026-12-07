@@ -1,7 +1,22 @@
-# Listening – 202 câu thử nghiệm
+# Listening Intern · 905 câu
 
-Nhánh test của web hiện tại. Part 1 và 2 mỗi Part 50 câu; Part 3 và 4 mỗi Part 51 câu (17 nhóm đủ ba câu). Nguồn: Economy Vol 5. Đây là bốn bộ luyện theo Part, không phải đề Full Test.
+Bản chạy nội bộ của nhánh `test/listening-202`. Nguồn là bộ Intern đã chốt trên Drive. Part 2 có 545 câu trong 8 bài theo dạng và 3 bộ. Part 3 có 219 câu trong 6 test. Part 4 có 141 câu trong 5 test. Part 1 chưa có bài.
 
-Pull nhánh này trong VS Code, khởi động web như trước (`npm start`), đăng nhập và chọn **Luyện tập → Nghe → Listening thử nghiệm**. MP3 gốc và ảnh đi cùng nhánh; không cần tải ZIP hay chạy bước nhập dữ liệu.
+## Chạy trong VS Code
 
-Bốn bộ thử là phần chỉ đọc cho người học. Không ghi đè ngân hàng đề, tài khoản, Reading hoặc tiến độ hiện có. Chỉ dùng trên bản chạy riêng, không triển khai công khai.
+Dùng Node.js 22.13 trở lên. Mở Terminal PowerShell ở thư mục repo.
+
+```powershell
+git fetch origin
+git switch test/listening-202
+git pull --ff-only origin test/listening-202
+```
+
+Giải nén gói media Intern vào thư mục repo. Sau khi giải nén, thư mục `.intern-listening-media` nằm cạnh `server.js`. Nếu dùng [sáu ZIP nguồn trên Drive](https://drive.google.com/drive/folders/1_G7UFyKIvZpe9uAKGx9JvFD9ej7g76G3), giải nén mỗi ZIP riêng rồi sao chép toàn bộ file từ sáu thư mục `media` vào một thư mục `.intern-listening-media` cạnh `server.js`.
+
+```powershell
+$env:ADMIN_PASSWORD = 'MatKhauAdminRiengTu'
+npm start
+```
+
+Mở http://localhost:3002, đăng nhập tài khoản học viên và vào **Luyện tập → Nghe → Intern**. Máy chủ kiểm tra đủ tệp khi khởi động và kiểm tra SHA-256 của từng tệp khi phát hoặc hiển thị.

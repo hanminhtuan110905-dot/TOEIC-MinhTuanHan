@@ -143,6 +143,7 @@ function navigateVocab(route,replace=false){appNavigation[replace?'replace':'go'
 function backVocab(route){appNavigation.backVocab(route);}
 function applyAppRoute(route) {
   const view=route.view;
+  stopListeningPlayer();
   if(view!=='vocab'&&typeof speechSynthesis!=='undefined')speechSynthesis.cancel();
   if(view==='vocab')VocabularyV2.restoreRoute(route.vocab);
   currentView = view;
@@ -197,7 +198,7 @@ function initLanding() {
     ["🎯", "Thi thử Full Test", "Đề mẫu với câu không trùng, đồng hồ đếm ngược và xem lại đáp án.", "mock", "tile-blue"],
     ["<img src='assets/icons/book-open.svg' alt='' style='width:26px;height:26px'>", "Từ vựng", "Flashcard SRS, game, tự thêm từ của bạn.", "vocab", "tile-teal"],
     ["<img src='assets/icons/book-open.svg' alt='' style='width:26px;height:26px'>", "Ngữ pháp", "8 chuyên đề trọng tâm, ví dụ + bài tập củng cố.", "theory", "tile-green"],
-    ["🎧", "Listening", "Trình phát audio, chỉnh tốc độ, transcript. Đang chờ mp3 thật.", "practice", "tile-yellow"],
+    ["🎧", "Listening", "Luyện nghe theo Part, chỉnh tốc độ và xem transcript.", "practice", "tile-yellow"],
     ["📄", "Reading", "Part 5–7: luyện theo dạng, bộ đề và thi thử 75 phút.", "reading", "tile-purple"],
     ["❌", "Sổ lỗi sai", "Tự gom câu sai, luyện lại đến khi đúng 2 lần liên tiếp.", "errors", "tile-orange"],
     ["🗺️", "Lộ trình học", "Dựng theo mục tiêu và ngày thi, tick từng mục.", "roadmap", "tile-blue"],
@@ -339,30 +340,17 @@ function resumeSession() {
   window.scrollTo(0,0);
 }
 restoreSession();
-let practiceSkill = "listening", practicePart = 0;
-function choosePracticeSkill(skill) { if(skill==='reading'){location.href='reading.html';return;}practiceSkill=skill; practicePart=0; renderView('practice'); }
-function choosePracticePart(part) { practicePart=part; renderView('practice'); }
-function viewPracticeMenu() {
-  const listening=practiceSkill==='listening', parts=listening?[1,2,3,4]:[5,6,7];
-  const names={1:'Mô tả ảnh',2:'Hỏi đáp',3:'Hội thoại',4:'Bài nói ngắn',5:'Hoàn thành câu',6:'Điền đoạn văn',7:'Đọc hiểu'};
-  let html='<div class="study-header"><span class="eyebrow">Luyện tập TOEIC</span><h2>Chọn một kỹ năng để bắt đầu</h2><p>Luyện theo Part và bộ đề. Số câu bên dưới là dữ liệu hiện có, không phải số câu quảng cáo.</p></div>';
-  html+='<div class="skill-switch"><button class="'+(listening?'active':'')+'" onclick="choosePracticeSkill(\'listening\')">🎧 Nghe · Part 1–4</button><button class="'+(!listening?'active':'')+'" onclick="choosePracticeSkill(\'reading\')">▤ Đọc · Part 5–7</button></div>';
-  html+='<div class="skill-banner"><span class="eyebrow">'+(listening?'LISTENING':'READING')+'</span><h2>'+ (listening?'Luyện nghe theo từng Part':'Luyện đọc theo từng Part')+'</h2><p>'+(listening?'Chọn bộ đề, nghe và trả lời. Khi có file nghe thật, trình phát sẽ dùng audio của câu.':'Luyện từ câu hoàn thành đến đọc hiểu; chọn bộ đề và xem lời giải sau khi làm.')+'</p></div>';
-  html+='<div class="part-tabs"><button class="'+(!practicePart?'active':'')+'" onclick="choosePracticePart(0)">Tất cả</button>'+parts.map(part=>'<button class="'+(practicePart===part?'active':'')+'" onclick="choosePracticePart('+part+')">Part '+part+'</button>').join('')+'</div>';
-  if(session)html+='<div class="resume-panel panel"><b>Bài đang làm</b><p>Đã trả lời '+Object.keys(session.answers).length+'/'+session.questions.length+' câu</p><button class="btn btn-primary btn-sm" onclick="resumeSession()">Tiếp tục →</button></div>';
-  const groups=[{id:null,title:'Bộ câu mẫu',level:'Dữ liệu mẫu'}].concat(publishedSets.map(x=>({id:x.id,title:x.title,level:x.level||'Bộ đề'})));
-  for(const group of groups){
-    const cards=parts.filter(p=>!practicePart||practicePart===p).map(part=>{
-      const n=allQuestions().filter(q=>q.part===part&&(q.setId||null)===group.id).length;
-      if(!n)return '';
-      const setArg=group.id?"'"+group.id+"'":'null';
-      return '<article class="part-card"><span class="badge">Part '+part+'</span><h3>'+names[part]+'</h3><p class="part-count">'+n+' câu</p><p class="muted">'+(listening?'Luyện phản xạ nghe':'Luyện đọc và ngữ pháp')+'</p><div class="part-actions"><button class="btn btn-primary btn-sm" onclick="startSession(\'practice\','+part+','+setArg+')">Luyện tập →</button><button class="btn btn-ghost btn-sm" onclick="startSession(\'exam\','+part+','+setArg+')">Chế độ thi</button></div></article>';
-    }).filter(Boolean);
-    if(cards.length)html+='<section class="practice-group"><div class="group-heading"><h3>'+esc(group.title)+'</h3><span>'+esc(group.level)+'</span></div><div class="part-grid">'+cards.join('')+'</div></section>';
-  }
-  html+='<p class="muted">Writing và Speaking sẽ được bổ sung sau. <button class="text-button" onclick="startSession(\'full\')">Làm đề thử từ các câu hiện có →</button></p>';
-  return html;
+function choosePracticeSkill(skill) {
+  if (skill === "reading") location.href = "reading.html";
 }
+function choosePracticePart(part) {
+  if (part < 1 || part > 4) return;
+  if (!selectedListeningBook) selectedListeningBook = "intern";
+  if (part === 1 && selectedListeningBook === "intern") return;
+  listeningPart = part;
+  renderView("practice");
+}
+function viewPracticeMenu() { return viewListeningLibrary(); }
 
 // Bắt đầu 1 phiên làm bài. kind: practice | exam | placement | full | mini
 function startSession(kind, part, setId) {
@@ -407,6 +395,11 @@ function startTimer() {
 function renderSession() {
   const v = document.getElementById("view");
   const q = session.questions[session.idx];
+  if (q.listeningBook === "intern") {
+    renderListeningSession(v, q);
+    return;
+  }
+  stopListeningPlayer();
   const isPractice = session.kind === "practice";
   const picked = session.answers[q.id];
   const localListening = q.part <= 2 && publishedSets.some(s => s.id === q.setId && s.level === "Bản test riêng");
@@ -466,14 +459,27 @@ function playSample(qid) {
   u.lang = "en-US"; u.rate = state.settings.audioSpeed || 1;
   speechSynthesis.speak(u);
 }
-async function pickAnswer(i) {
-  const q = session.questions[session.idx];
-  session.answers[q.id] = i;
-  if (session.kind === 'practice' && q.setId && q.answer === undefined) {
-    try { const r=await fetch('/api/grade',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({ids:[q.id]})});if(r.ok){const item=(await r.json()).result[0];Object.assign(q,item);} }
-    catch(e) { /* result remains hidden until connection works */ }
+async function pickAnswer(i, index = session.idx) {
+  const active = session;
+  const q = active.questions[index];
+  active.answers[q.id] = i;
+  const intern = q.listeningBook === "intern";
+  if (intern) {
+    persistSession();
+    renderSession();
   }
-  persistSession(); renderSession(); // vẽ lại để hiện đúng/sai ở chế độ luyện
+  if (active.kind === "practice" && q.setId && q.answer === undefined) {
+    try {
+      const r = await fetch("/api/grade", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ids: [q.id] })
+      });
+      if (r.ok) Object.assign(q, (await r.json()).result[0]);
+    } catch { /* Keep the selected answer available for submission. */ }
+  }
+  if (session !== active) return;
+  if (!intern) persistSession();
+  if (!intern || document.getElementById("listeningWork")) renderSession();
 }
 function toggleFlag(qid) { session.flagged[qid] = !session.flagged[qid]; persistSession(); renderSession(); }
 function jumpTo(i) { session.idx = i; persistSession(); renderSession(); }
@@ -484,12 +490,14 @@ function confirmSubmit() { if (confirm("Nộp bài ngay?")) submitSession(); }
 // Nộp bài: chấm điểm, lưu sổ lỗi, cập nhật streak/XP (A6, A7)
 async function submitSession() {
   if(!session)return;
+  stopListeningPlayer();
   clearInterval(timerId);
   const missing=session.questions.filter(q=>q.setId&&q.answer===undefined);
   if(missing.length){
     try{const r=await fetch('/api/grade',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({ids:missing.map(q=>q.id)})});if(!r.ok)throw Error('Không chấm được đề. Kiểm tra kết nối rồi nộp lại.');const data=await r.json();for(const q of missing)Object.assign(q,data.result.find(x=>x.id===q.id));}
     catch(e){alert(e.message||'Không chấm được đề');return;}
   }
+  const isIntern = session.questions[0]?.listeningBook === "intern";
   let correct = 0;
   const rows = session.questions.map((q, i) => {
     const ok = session.answers[q.id] === q.answer;
@@ -514,14 +522,14 @@ async function submitSession() {
   // Trang kết quả & phân tích
   const perPart = {};
   rows.forEach(r => { perPart[r.q.part] = perPart[r.q.part] || { c: 0, t: 0 }; perPart[r.q.part].t++; if (r.ok) perPart[r.q.part].c++; });
-  let html = '<h2>Kết quả</h2><div class="panel"><p style="font-size:22px">Tỉ lệ đúng: <b>' + state.lastScore + '%</b> <span class="muted">(bộ câu mẫu, không quy đổi TOEIC)</span></p>' +
+  let html = '<h2>Kết quả</h2><div class="panel"><p style="font-size:22px">Tỉ lệ đúng: <b>' + state.lastScore + '%</b> <span class="muted">' + (isIntern ? "Bộ Intern" : "(bộ câu mẫu, không quy đổi TOEIC)") + '</span></p>' +
     "<p>Đúng " + correct + "/" + session.questions.length + " câu · Đã trả lời " + Object.keys(session.answers).length + " câu.</p>" +
     "<p><b>Theo từng Part:</b></p>" + Object.keys(perPart).sort().map(p =>
       "<p>Part " + p + ": " + perPart[p].c + "/" + perPart[p].t + " đúng</p><div class='bar'><i style='width:" + Math.round(perPart[p].c / perPart[p].t * 100) + "%'></i></div>").join("") +
     '<p><b>Gợi ý:</b> Part yếu nhất của bạn nên ôn lại ở mục Lý thuyết, rồi luyện lại các câu sai trong Sổ lỗi sai.</p>' +
     '<p><button class="btn btn-primary" onclick="go(\'errors\')">Mở sổ lỗi sai →</button> <button class="btn btn-ghost" onclick="go(\'theory\')">Xem lý thuyết →</button></p></div>';
   html += "<h3>Xem lại toàn bộ đề</h3>" + rows.map((r, i) =>
-    '<div class="panel"><p><b>Câu ' + (i + 1) + ' (Part ' + r.q.part + ')</b> — ' + (r.ok ? "✅ Đúng" : "❌ Sai") + "</p><p>" + esc(r.q.question) + "</p>" +
+    '<div class="panel"><p><b>Câu ' + (r.q.sourceNumber ?? i + 1) + ' (Part ' + r.q.part + ')</b> — ' + (r.ok ? "✅ Đúng" : "❌ Sai") + "</p><p>" + esc(r.q.question) + "</p>" +
     "<p>Bạn chọn: " + (r.picked === undefined ? "bỏ trống" : esc(r.q.options[r.picked])) + "</p>" +
     "<p>Đáp án đúng: " + esc(r.q.options[r.q.answer]) + "</p><p>" + esc(r.q.explanation || "") + "</p>" +
     (r.q.transcript ? "<p><b>Transcript:</b> " + esc(r.q.transcript) + "</p>" : "") +

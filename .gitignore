@@ -5,3 +5,4 @@ assets/images/*
 !assets/images/.gitkeep
 storage/*.sqlite
 storage/*.sqlite-*
+/.intern-listening-media/
