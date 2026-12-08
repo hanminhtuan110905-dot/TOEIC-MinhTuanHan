@@ -8,6 +8,7 @@ const test = require('node:test');
 const fixture = require('../.listening-preview.json');
 const test01 = require('../.listening-economy-vol1-test01.json');
 const tests02to10 = require('../.listening-economy-vol1-tests02-10.json');
+const newBatch = require('../.listening-new-batch.json');
 const { loadPreview, withPreview } = require('../listening-preview');
 
 test('Listening enables complete lessons and keeps incomplete lessons in the catalogue', () => {
@@ -23,20 +24,45 @@ test('Listening enables complete lessons and keeps incomplete lessons in the cat
     for (const asset of assets) fs.writeFileSync(path.join(media, path.basename(asset)), '');
 
     let preview = loadPreview(root);
-    assert.equal(preview.sets.length, 62);
+    assert.equal(preview.sets.length, 62 + newBatch.sets.length);
     assert.deepEqual(preview.sets.filter(set => set.available).map(set => set.id), [lesson.id]);
     assert.equal(preview.questions.length, lesson.target);
     assert.equal(preview.groups.length, lesson.target / 3);
 
     fs.unlinkSync(path.join(media, path.basename(image)));
     preview = loadPreview(root);
-    assert.equal(preview.sets.length, 62);
+    assert.equal(preview.sets.length, 62 + newBatch.sets.length);
     assert.equal(preview.sets.some(set => set.available), false);
     assert.deepEqual(preview.questions, []);
     assert.deepEqual(preview.groups, []);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
+});
+
+test('New Listening batch is complete, preserves previous IDs and merges idempotently', () => {
+  const previous = withPreview(withPreview(fixture, test01), tests02to10);
+  const combined = withPreview(previous, newBatch);
+  assert.deepEqual(withPreview(combined, newBatch), combined);
+  assert.deepEqual(combined.questions.slice(0, previous.questions.length), previous.questions);
+  assert.equal(newBatch.questions.length, 3902);
+  assert.equal(combined.questions.length, 5794);
+  for (const type of ['sets', 'questions', 'groups']) {
+    assert.equal(new Set(combined[type].map(item => item.id)).size, combined[type].length);
+  }
+  for (const set of newBatch.sets) {
+    const questions = newBatch.questions.filter(q => q.setId === set.id);
+    assert.equal(questions.length, set.target);
+    if (set.part > 2) {
+      for (let i = 0; i < questions.length; i += 3) {
+        const group = questions.slice(i, i + 3);
+        assert.equal(group.length, 3);
+        assert(group.every((q, n) => q.groupId === group[0].groupId &&
+          q.sourceNumber === group[0].sourceNumber + n));
+      }
+    }
+  }
+  assert(!newBatch.questions.some(q => q.listeningBook === 'economy-v3' || q.listeningBook === 'abc'));
 });
 
 

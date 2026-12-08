@@ -12,14 +12,15 @@ function openListeningBook(id) {
 
 function viewListeningLibrary() {
   const books = new Map();
-  const titles = { intern: "Intern", "economy-v1": "Economy Vol 1" };
+  const titles = { intern: "Intern", "economy-v1": "Economy Vol 1",
+    "economy-v2": "Economy Vol 2", "economy-v4": "Economy Vol 4",
+    "economy-v5": "Economy Vol 5", tomato: "Tomato", "xanh-cam": "Xanh Cam" };
   for (const set of publishedSets.filter(item => item.listeningBook)) {
     const bookId = set.listeningBook === "economy-v1-t01" ? "economy-v1" : set.listeningBook;
     if (!books.has(bookId)) books.set(bookId, { title: titles[bookId], lessons: [] });
     books.get(bookId).lessons.push(set);
   }
-  const economy = books.get("economy-v1");
-  if (economy) economy.lessons.sort((a, b) => a.id.localeCompare(b.id));
+  for (const book of books.values()) book.lessons.sort((a, b) => a.id.localeCompare(b.id));
   for (const set of publishedSets.filter(item => !item.listeningBook)) {
     const counts = new Map();
     for (const question of publishedQuestions) {
@@ -178,6 +179,10 @@ function viewListeningQuestion(question, index) {
     html += '<div class="listening-feedback"><b>' + (picked === question.answer ? "Đúng rồi!" :
       "Đáp án đúng là " + "ABCD"[question.answer]) + '</b><p>' + esc(question.explanation) + '</p>';
     if (question.part <= 2 && question.transcript) html += '<p><b>Transcript</b> ' + esc(question.transcript) + '</p>';
+    if (question.sourceNotes?.image_origin) html += '<p><b>Nguồn ảnh</b> ' + esc(question.sourceNotes.image_origin) + '</p>';
+    if (question.sourceNotes?.answer_source) html += '<p><b>Nguồn đáp án</b> ' +
+      esc(typeof question.sourceNotes.answer_source === 'string' ? question.sourceNotes.answer_source :
+        JSON.stringify(question.sourceNotes.answer_source)) + '</p>';
     html += '</div>';
   }
   html += '<button class="btn btn-ghost btn-sm" aria-pressed="' + Boolean(session.flagged[question.id]) +

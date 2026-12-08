@@ -8,7 +8,9 @@ const packs = [
  { fixture: require('./.listening-economy-vol1-test01.json'), prefix: 'economy-v1-t01-',
   directories: ['.economy-vol1-media', '.economy-vol1-test01-media'] },
  { fixture: require('./.listening-economy-vol1-tests02-10.json'), prefix: 'economy-v1-',
-  directories: ['.economy-vol1-media'] }
+  directories: ['.economy-vol1-media'] },
+ { fixture: require('./.listening-new-batch.json'), prefix: 'new-listening-',
+  directories: ['.listening-batch-media'] }
 ];
 const media = new Map();
 for (const {fixture, directories, prefix = ''} of packs) {
