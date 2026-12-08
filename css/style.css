@@ -232,3 +232,6 @@ footer{background:#2a2226}
 .listening-feedback{margin:12px 0}
 .listening-session .question-image{max-width:100%}
 @media(max-width:640px){.listening-library .listening-parts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Bài học lý thuyết và câu luyện */
+.theory-block{margin:0 0 20px}.theory-block h3,.theory-examples h3,.theory-checks h3{margin:0 0 10px;color:var(--title)}.theory-block p,.theory-example p{margin:0 0 8px;line-height:1.75}.theory-examples,.theory-checks{margin:20px 0 28px}.theory-example,.theory-check{padding:16px 0;border-top:1px solid var(--border)}.theory-example p+ p{color:var(--muted)}.theory-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.theory-option{text-align:left;padding:12px 14px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text);cursor:pointer}.theory-option:hover:not(:disabled){border-color:var(--accent)}.theory-option:disabled{cursor:default;opacity:1}.theory-option.correct{border-color:#248451;background:#e8f7ee}.theory-option.incorrect{border-color:#c64747;background:#fff0f0}.theory-explanation{padding:12px 14px;border-radius:10px;background:var(--bg-soft);line-height:1.7}@media(max-width:620px){.theory-options{grid-template-columns:1fr}}

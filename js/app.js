@@ -569,6 +569,20 @@ function reviewError(qid) {
 function viewVocab(){return VocabularyV2.render();}
 // ---------- Lý thuyết (8 mục) ----------
 let theorySection=1, theoryLesson=null, theoryQuery='';
+const theoryAnswers=Object.create(null);
+function chooseTheoryAnswer(lessonId,checkIndex,optionIndex){
+ const lesson=SAMPLE_THEORY.find(l=>l.id===lessonId);
+ if(!lesson||!lesson.checks?.[checkIndex]||optionIndex<0||optionIndex>=lesson.checks[checkIndex].options.length)return;
+ const key=lessonId+':'+checkIndex;
+ if(theoryAnswers[key]!==undefined)return;
+ theoryAnswers[key]=optionIndex;renderView('theory');
+}
+function theoryLessonContent(lesson){
+ let html='<div class="lesson-body">'+(lesson.blocks?.length?lesson.blocks.map(block=>'<section class="theory-block"><h3>'+esc(block.title)+'</h3><p>'+esc(block.text)+'</p></section>').join(''):esc(lesson.content))+'</div>';
+ if(lesson.examples?.length)html+='<section class="theory-examples"><h3>Ví dụ</h3>'+lesson.examples.map(example=>'<div class="theory-example"><p lang="en">'+esc(example.en)+'</p><p>'+esc(example.vi)+'</p></div>').join('')+'</section>';
+ if(lesson.checks?.length)html+='<section class="theory-checks"><h3>Câu luyện</h3>'+lesson.checks.map((check,i)=>{const selected=theoryAnswers[lesson.id+':'+i];return '<div class="theory-check"><p><strong>Câu '+(i+1)+'.</strong> '+esc(check.prompt)+'</p><div class="theory-options">'+check.options.map((option,j)=>'<button type="button" class="theory-option'+(selected!==undefined?(j===check.answer?' correct':j===selected?' incorrect':''):'')+'" '+(selected!==undefined?'disabled':'onclick="chooseTheoryAnswer('+lesson.id+','+i+','+j+')"')+'>'+String.fromCharCode(65+j)+'. '+esc(option)+'</button>').join('')+'</div>'+(selected!==undefined?'<p class="theory-explanation">'+(selected===check.answer?'✓ Chính xác. ':'Đáp án đúng: '+String.fromCharCode(65+check.answer)+'. ')+esc(check.explanation)+'</p>':'')+'</div>';}).join('')+'</section>';
+ return html;
+}
 function selectTheorySection(id){theorySection=id;theoryLesson=null;theoryQuery='';renderView('theory');}
 function selectTheoryLesson(id){theoryLesson=id;renderView('theory');}
 function searchTheory(query){theoryQuery=query.trim().toLowerCase();theoryLesson=null;renderView('theory');const input=document.getElementById('theoryQuery');if(input){input.focus();input.setSelectionRange(input.value.length,input.value.length);}}
@@ -577,7 +591,7 @@ function viewTheory(){
  const lesson=SAMPLE_THEORY.find(l=>l.id===theoryLesson);
  let html='<div class="study-header"><span class="eyebrow">THƯ VIỆN HỌC</span><h2>Lý thuyết TOEIC</h2><p>Chọn chủ đề, mở từng bài để đọc và đánh dấu khi đã học.</p></div>';
  html+='<div class="theory-layout"><aside class="theory-sidebar"><h3>Chủ đề</h3>'+THEORY_SECTIONS.map(sec=>'<button class="'+(theorySection===sec.id&&!theoryQuery?'active':'')+'" onclick="selectTheorySection('+sec.id+')"><span>'+('0'+sec.id).slice(-2)+'</span>'+esc(sec.title)+'</button>').join('')+'</aside><div class="theory-main"><input id="theoryQuery" type="text" placeholder="Tìm bài học, ví dụ: bị động, Part 2…" value="'+esc(theoryQuery)+'" oninput="searchTheory(this.value)">';
- if(lesson&&!theoryQuery){const part=lesson.section===2?lesson.id-3:null;html+='<button class="text-button" onclick="selectTheoryLesson(null)">← Danh sách bài học</button><article class="lesson-detail"><span class="eyebrow">BÀI '+lesson.id+' · '+esc(THEORY_SECTIONS.find(x=>x.id===lesson.section)?.title||'')+'</span><h2>'+esc(lesson.title)+'</h2><p class="lead-text">'+esc(lesson.summary)+'</p><div class="lesson-body">'+esc(lesson.content)+'</div><div class="lesson-tip"><b>Ghi nhớ</b><p>'+esc(lesson.tips)+'</p></div><div class="lesson-actions"><button class="btn btn-ghost" onclick="markTheory('+lesson.id+')">'+(state.theoryDone[lesson.id]?'✓ Đã học':'Đánh dấu đã học')+'</button>'+(part?'<button class="btn btn-primary" onclick="go(\'practice\');choosePracticeSkill(\''+(part<=4?'listening':'reading')+'\');choosePracticePart('+part+')">Luyện Part '+part+' →</button>':'')+'</div></article>';
+ if(lesson&&!theoryQuery){const part=lesson.section===2?lesson.part:null;html+='<button class="text-button" onclick="selectTheoryLesson(null)">← Danh sách bài học</button><article class="lesson-detail"><span class="eyebrow">BÀI '+lesson.id+' · '+esc(THEORY_SECTIONS.find(x=>x.id===lesson.section)?.title||'')+'</span><h2>'+esc(lesson.title)+'</h2><p class="lead-text">'+esc(lesson.summary)+'</p>'+theoryLessonContent(lesson)+'<div class="lesson-tip"><b>Ghi nhớ</b><p>'+esc(lesson.tips)+'</p></div><div class="lesson-actions"><button class="btn btn-ghost" onclick="markTheory('+lesson.id+')">'+(state.theoryDone[lesson.id]?'✓ Đã học':'Đánh dấu đã học')+'</button>'+(part?'<button class="btn btn-primary" onclick="go(\'practice\');choosePracticeSkill(\''+(part<=4?'listening':'reading')+'\');choosePracticePart('+part+')">Luyện Part '+part+' →</button>':'')+'</div></article>';
  }else{html+='<h3>'+esc(theoryQuery?'Kết quả tìm kiếm':THEORY_SECTIONS.find(x=>x.id===theorySection)?.title||'')+' <small>('+items.length+' bài)</small></h3><div class="lesson-grid">'+items.map(l=>'<button class="lesson-card" onclick="theorySection='+l.section+';theoryQuery=\'\';selectTheoryLesson('+l.id+')"><span class="eyebrow">BÀI '+('0'+l.id).slice(-2)+'</span><strong>'+esc(l.title)+'</strong><span>'+esc(l.summary)+'</span><small>'+(state.theoryDone[l.id]?'✓ Đã học':'Đọc bài →')+'</small></button>').join('')+'</div>';}
  return html+'</div></div>';
 }
