@@ -21,12 +21,12 @@ ABC (152 câu) chưa nhập. Nguồn gồm 13 câu điền từ, 11 câu Part 1 
 
 ## Cài media mới trên Windows
 
-Sau khi tải `LISTENING_NEW_MEDIA_WINDOWS.zip` (1.221.064.385 byte, khoảng 1,22 GB) vào Downloads, mở Terminal PowerShell ở **thư mục dự án chứa `package.json`**, chạy **một lệnh**:
+Tải đủ 16 file `LISTENING_NEW_MEDIA_WINDOWS_PART_01.zip` đến `_16.zip` vào Downloads. Tổng tải 1.221.064.715 byte (khoảng 1,22 GB). Không dùng nút tải cả thư mục của Drive, vì Drive có thể tạo thêm ZIP bọc ngoài và đổi tên file. Mở Terminal **PowerShell** ở thư mục dự án chứa `package.json`, chạy **một lệnh**:
 
 ```powershell
-Expand-Archive -LiteralPath "$env:USERPROFILE\Downloads\LISTENING_NEW_MEDIA_WINDOWS.zip" -DestinationPath .
+$z = @(Get-ChildItem "$env:USERPROFILE\Downloads\LISTENING_NEW_MEDIA_WINDOWS_PART_*.zip" | Sort-Object Name); if ($z.Count -ne 16) { throw "Cần đủ 16 file ZIP, đang có $($z.Count)" }; $z | ForEach-Object { Expand-Archive -LiteralPath $_.FullName -DestinationPath . -Force }
 ```
 
-Lệnh này tạo `.listening-batch-media` ở cùng cấp `package.json`, không chạm `.intern-listening-media` hoặc `.economy-vol1-media`. Media sau giải nén là 1.220.272.819 byte (khoảng 1,22 GB). Cần khoảng 2,45 GB trống trong lúc giữ cả ZIP và media. Chạy `npm start` lại sau khi cài, kiểm một bài ở mỗi bộ. Nếu đã kiểm nghe/ảnh xong, có thể xóa bản ZIP trong Downloads để giải phóng chỗ; giữ thư mục media đã giải nén.
+Lệnh kiểm đủ 16 phần trước khi giải nén và tạo `.listening-batch-media` ở cùng cấp `package.json`, không chạm `.intern-listening-media` hoặc `.economy-vol1-media`. Media sau giải nén là 1.220.272.819 byte (khoảng 1,22 GB). Cần khoảng 2,45 GB trống trong lúc giữ cả ZIP và media. Chạy `npm start` lại sau khi cài, kiểm một bài ở mỗi bộ. Nếu đã kiểm nghe/ảnh xong, có thể xóa 16 ZIP trong Downloads để giải phóng chỗ; giữ thư mục media đã giải nén.
 
 Nếu thiếu một file, server đánh dấu riêng bài chứa file đó là chưa sẵn sàng. Copy đủ media rồi khởi động lại server; các bài khác vẫn chạy.
