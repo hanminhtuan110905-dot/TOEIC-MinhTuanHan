@@ -34,6 +34,14 @@ test('reviewed Xanh Cam Test 01: original key, 97/100 and read-only catalog',()=
   const first=practice.units[0].questions[0];assert.equal(Object.hasOwn(first,'answer'),false);
   const reviewed=db.update('student',practice.id,{questionId:first.id,answer:0});assert.equal(Object.hasOwn(reviewed.units[0].questions[0],'answer'),true);
   db.finish('student',practice.id);
-  const stable=s.sets.length,totals=s.counts;db.close();db=createStore(file,{seed,batch:true});s=db.summary('student');assert.equal(s.sets.length,stable);assert.deepEqual(s.counts,totals);assert.equal(s.metrics.attempts,3);db.close();
+  const intern7=s.sets.filter(x=>x.book==='Intern'&&x.part===7);
+  assert.equal(intern7.reduce((n,x)=>n+x.counts[7],0),187);
+  const p7=db.start('student',{setId:intern7[0].id,mode:'practice'});
+  const group=p7.units[0];assert.ok(group.questions.length>=2);
+  assert.equal(Object.hasOwn(group.questions[0],'answer'),false);
+  const graded=db.update('student',p7.id,{questionId:group.questions[0].id,answer:0});
+  assert.equal(Object.hasOwn(graded.units[0].questions[0],'explanation'),true);
+  db.finish('student',p7.id);
+  const stable=s.sets.length,totals=s.counts;db.close();db=createStore(file,{seed,batch:true});s=db.summary('student');assert.equal(s.sets.length,stable);assert.deepEqual(s.counts,totals);assert.equal(s.metrics.attempts,4);db.close();
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
