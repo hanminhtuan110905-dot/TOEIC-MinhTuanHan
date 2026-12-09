@@ -5,25 +5,29 @@ const path=require('node:path');
 const fs=require('node:fs');
 const R=require('./js/reading-rules');
 const uid=()=>crypto.randomUUID();
-function createStore(filename,{seed=[],batch=false,clock=Date.now,rand=Math.random}={}){
+function createStore(filename,{seed=[],batch=false,seedStarter=false,clock=Date.now,rand=Math.random}={}){
  const db=new DatabaseSync(filename);
  db.exec("PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS reading_units(id TEXT PRIMARY KEY, fingerprint TEXT NOT NULL UNIQUE, status TEXT NOT NULL CHECK(status IN ('draft','published','archived')), payload TEXT NOT NULL, updated INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS reading_sets(id TEXT PRIMARY KEY,title TEXT NOT NULL,status TEXT NOT NULL,payload TEXT NOT NULL,updated INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS reading_attempts(id TEXT PRIMARY KEY,user_id TEXT NOT NULL,status TEXT NOT NULL,payload TEXT NOT NULL,updated INTEGER NOT NULL); CREATE INDEX IF NOT EXISTS reading_attempt_owner ON reading_attempts(user_id,updated DESC); CREATE INDEX IF NOT EXISTS reading_unit_status ON reading_units(status); CREATE TABLE IF NOT EXISTS reading_meta(key TEXT PRIMARY KEY,value TEXT NOT NULL);");
  const parse=JSON.parse;
+ // Hide the retired Starter set without deleting attempts or their snapshots.
+ const retired=db.prepare("SELECT id,payload FROM reading_sets WHERE title='Reading Starter 01 · Đề tự biên soạn'").all();
+ const retiredSetIds=new Set(retired.map(r=>r.id));
+ const retiredUnitIds=new Set(retired.flatMap(r=>parse(r.payload).unitIds||[]));
  const batchUnits=[],batchSets=[],batchUnitMap=new Map(),batchSetMap=new Map();
  const stableId=s=>{const h=crypto.createHash('sha256').update(s).digest('hex');return h.slice(0,8)+'-'+h.slice(8,12)+'-4'+h.slice(13,16)+'-8'+h.slice(17,20)+'-'+h.slice(20,32);};
  const transaction=fn=>{db.exec('BEGIN IMMEDIATE');try{const out=fn();db.exec('COMMIT');return out;}catch(e){db.exec('ROLLBACK');throw e;}};
  const unit=r=>r?{...parse(r.payload),id:r.id,status:r.status,updated:r.updated}:null;
- const allUnits=(status)=>[...(status?db.prepare('SELECT * FROM reading_units WHERE status=? ORDER BY updated DESC,id').all(status):db.prepare('SELECT * FROM reading_units ORDER BY updated DESC,id').all()).map(unit),...batchUnits.filter(u=>!status||u.status===status)];
+ const allUnits=(status)=>[...(status?db.prepare('SELECT * FROM reading_units WHERE status=? ORDER BY updated DESC,id').all(status):db.prepare('SELECT * FROM reading_units ORDER BY updated DESC,id').all()).filter(r=>!retiredUnitIds.has(r.id)).map(unit),...batchUnits.filter(u=>!status||u.status===status)];
  const getUnit=id=>batchUnitMap.get(id)||unit(db.prepare('SELECT * FROM reading_units WHERE id=?').get(id));
  const setFrom=r=>r?{...parse(r.payload),id:r.id,title:r.title,status:r.status,updated:r.updated}:null;
- const allSets=()=>[...db.prepare('SELECT * FROM reading_sets ORDER BY updated DESC,id').all().map(setFrom),...batchSets];
+ const allSets=()=>[...db.prepare('SELECT * FROM reading_sets ORDER BY updated DESC,id').all().filter(r=>!retiredSetIds.has(r.id)&&!(parse(r.payload).unitIds||[]).some(id=>retiredUnitIds.has(id))).map(setFrom),...batchSets];
  const getSet=id=>batchSetMap.get(id)||setFrom(db.prepare('SELECT * FROM reading_sets WHERE id=?').get(id));
  function insertUnit(u,status){const id=uid();db.prepare('INSERT INTO reading_units(id,fingerprint,status,payload,updated) VALUES(?,?,?,?,?)').run(id,R.fingerprint(u),status,JSON.stringify(u),clock());return {...u,id,status};}
  function insertSet(title,units,kind,status,meta={}){const id=uid(),payload={kind,unitIds:units.map(u=>u.id),...meta};db.prepare('INSERT INTO reading_sets(id,title,status,payload,updated) VALUES(?,?,?,?,?)').run(id,title,status,JSON.stringify(payload),clock());return getSet(id);}
  if(!db.prepare('SELECT value FROM reading_meta WHERE key=?').get('seed-v1')){
   transaction(()=>{if(!db.prepare('SELECT value FROM reading_meta WHERE key=?').get('seed-v1')){
    const validated=seed.map(R.validate);if(validated.length&&(!R.fullOK(validated)||new Set(validated.map(R.fingerprint)).size!==validated.length))R.fail('Đề mẫu Reading không hợp lệ');
-   if(validated.length&&allUnits().length===0){const rows=validated.map(u=>insertUnit(u,'published'));insertSet('Reading Starter 01 · Đề tự biên soạn',rows,'full','published');}
+   if(seedStarter&&validated.length&&allUnits().length===0){const rows=validated.map(u=>insertUnit(u,'published'));insertSet('Reading Starter 01 · Đề tự biên soạn',rows,'full','published');}
    db.prepare('INSERT INTO reading_meta(key,value) VALUES(?,?)').run('seed-v1','1');
   }});
  }
@@ -34,7 +38,7 @@ function createStore(filename,{seed=[],batch=false,clock=Date.now,rand=Math.rand
   const rows=fs.readdirSync(batchDir).filter(f=>/^\d+\.json$/.test(f)).sort().flatMap(f=>require(path.join(batchDir,f))).map(R.validate);
   if(new Set(rows.map(R.fingerprint)).size!==rows.length)R.fail('Lô Reading có nhóm trùng nhau');
    const grouped=new Map();
-   for(const u of rows){const fp=R.fingerprint(u);let found=db.prepare('SELECT id FROM reading_units WHERE fingerprint=?').get(fp);const item=found?getUnit(found.id):{...u,id:stableId('reading-unit:'+fp),status:'published',updated:0};
+   for(const u of rows){const fp=R.fingerprint(u);let found=db.prepare('SELECT id FROM reading_units WHERE fingerprint=?').get(fp);if(found&&retiredUnitIds.has(found.id))found=null;const item=found?getUnit(found.id):{...u,id:stableId('reading-unit:'+fp),status:'published',updated:0};
     if(!found){batchUnits.push(item);batchUnitMap.set(item.id,item);}
     const k=JSON.stringify([u.book,u.test,u.part]);if(!grouped.has(k))grouped.set(k,[]);grouped.get(k).push(item);
    }
@@ -73,7 +77,7 @@ function createStore(filename,{seed=[],batch=false,clock=Date.now,rand=Math.rand
   });
  }
  function changeStatus(id,status){if(batchUnitMap.has(id))R.fail('Nhóm dữ liệu đi kèm chỉ đọc',409);if(!['draft','published','archived'].includes(status))R.fail('Trạng thái không hợp lệ');return transaction(()=>{const u=getUnit(id);if(!u)R.fail('Không tìm thấy nhóm',404);if(status==='published')R.validate(u);db.prepare('UPDATE reading_units SET status=?,updated=? WHERE id=?').run(status,clock(),id);return getUnit(id);});}
- function setUnits(s){const ids=s.unitIds;if(!Array.isArray(ids)||new Set(ids).size!==ids.length)return null;const units=ids.map(getUnit);if(units.some(u=>!u||u.status!=='published'))return null;return units;}
+ function setUnits(s){const ids=s.unitIds;if(!Array.isArray(ids)||new Set(ids).size!==ids.length||ids.some(id=>retiredUnitIds.has(id)))return null;const units=ids.map(getUnit);if(units.some(u=>!u||u.status!=='published'))return null;return units;}
  function setBrief(s){const units=setUnits(s);return {...s,available:!!units&&(s.kind==='full'?R.fullOK(units):units.length>0&&new Set(units.map(u=>u.part)).size===1),counts:units?R.totals(units):null};}
  function createSet(config){
   const title=R.txt(config.title,160);if(!title)R.fail('Nhập tên đề');const kind=config.kind;if(!['full','part'].includes(kind))R.fail('Loại đề không hợp lệ');
@@ -95,7 +99,7 @@ function createStore(filename,{seed=[],batch=false,clock=Date.now,rand=Math.rand
  function summary(userId){const units=allUnits('published'),a=active(userId),history=db.prepare("SELECT payload FROM reading_attempts WHERE user_id=? AND status='submitted' ORDER BY updated DESC").all(userId).map(readAttempt);const metrics={attempts:history.length,questions:0,correct:0};for(const x of history){const r=R.result(x);metrics.questions+=r.total;metrics.correct+=r.correct;}const filters={};for(const p of [5,6,7])filters[p]={topics:[...new Set(units.filter(u=>u.part===p).map(u=>u.topic))].sort(),levels:[...new Set(units.filter(u=>u.part===p).map(u=>u.level))]};return {counts:R.totals(units),fullReady:!!R.buildFull(units,()=>.5),filters,sets:allSets().filter(s=>s.status==='published').map(setBrief).filter(s=>s.available),active:a?{id:a.id,title:a.title,mode:a.mode,answered:Object.keys(a.answers).length,total:R.flat(a.units).length}:null,metrics};}
  function start(userId,c){
   return transaction(()=>{if(active(userId))R.fail('Đang có bài chưa nộp. Tiếp tục hoặc bỏ bài đó trước.',409);
-   let units,title,full=false;if(c.setId){const s=getSet(c.setId);if(!s||s.status!=='published'||!setBrief(s).available)R.fail('Đề chưa khả dụng',404);units=setUnits(s);full=s.kind==='full';title=s.title;if(!['exam','practice'].includes(c.mode)||full&&c.mode!=='exam')R.fail('Chế độ không hợp lệ');}
+   let units,title,full=false;if(c.setId){if(retiredSetIds.has(c.setId))R.fail('Đề đã ngừng sử dụng',404);const s=getSet(c.setId);if(!s||s.status!=='published'||!setBrief(s).available)R.fail('Đề chưa khả dụng',404);units=setUnits(s);full=s.kind==='full';title=s.title;if(!['exam','practice'].includes(c.mode)||full&&c.mode!=='exam')R.fail('Chế độ không hợp lệ');}
    else{units=R.select(allUnits('published'),c,rand);full=!!c.full;title=full?'Reading · Đề ngẫu nhiên':'Part '+c.part+' · '+(c.topic||'Luyện tổng hợp');}
    const now=clock(),n=units.reduce((s,u)=>s+u.questions.length,0),minutes=full?75:Math.max(1,Math.ceil(n*({5:.5,6:.6,7:1}[units[0].part]||.75)));
    const a={id:uid(),userId,title,mode:c.mode,status:'active',startedAt:now,deadline:c.mode==='exam'?now+minutes*60000:null,submittedAt:null,units:R.snapshot(units),answers:{},flags:{},index:0};

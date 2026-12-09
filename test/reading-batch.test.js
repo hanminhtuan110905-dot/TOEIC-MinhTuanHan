@@ -12,9 +12,17 @@ const key=require('./fixtures/xanh-key.json');
 test('reviewed Xanh Cam Test 01: original key, 97/100 and read-only catalog',()=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'toeic-reading-'));const file=path.join(dir,'trial.sqlite');
  try{
-  let db=createStore(file,{seed});let baseline=db.summary('student');assert.equal(baseline.counts[5],30);
-  const old=baseline.sets[0].id;db.close();
-  db=createStore(file,{seed,batch:true});let s=db.summary('student');assert.equal(s.counts[5],1678);assert.equal(s.sets.find(x=>x.title.includes('Starter')).id,old);
+  let db=createStore(file,{seed});let baseline=db.summary('student');assert.equal(baseline.counts[5],0);assert.equal(baseline.sets.length,0);
+  db.close();
+  const legacy=new DatabaseSync(file);
+  const old='legacy-starter';const ids=[];
+  for(let i=0;i<seed.length;i++){const u=R.validate(seed[i]),id='legacy-'+i;ids.push(id);legacy.prepare('INSERT INTO reading_units(id,fingerprint,status,payload,updated) VALUES(?,?,?,?,?)').run(id,R.fingerprint(u),'published',JSON.stringify(u),1);}
+  legacy.prepare('INSERT INTO reading_sets(id,title,status,payload,updated) VALUES(?,?,?,?,?)').run(old,'Reading Starter 01 · Đề tự biên soạn','published',JSON.stringify({kind:'full',unitIds:ids}),1);
+  const past={id:'old-attempt',userId:'alumni',title:'Reading Starter 01',mode:'exam',status:'submitted',submittedAt:2,units:R.snapshot([{...seed[0],id:ids[0]}]),answers:{},flags:{}};
+  legacy.prepare('INSERT INTO reading_attempts(id,user_id,status,payload,updated) VALUES(?,?,?,?,?)').run(past.id,past.userId,past.status,JSON.stringify(past),2);legacy.close();
+  db=createStore(file,{seed,batch:true});let s=db.summary('student');assert.equal(s.counts[5],1656);assert.equal(s.counts[6],124);assert.equal(s.counts[7],289);assert.equal(s.sets.some(x=>x.title.includes('Starter')),false);
+  assert.throws(()=>db.start('student',{setId:old,mode:'exam'}),/ngừng sử dụng/);
+  assert.equal(db.history('alumni').total,1);assert.equal(db.get('alumni','old-attempt').units[0].questions.length,1);
   const sql=new DatabaseSync(file);assert.equal(sql.prepare('SELECT count(*) AS n FROM reading_units').get().n,seed.length);assert.equal(sql.prepare("SELECT value FROM reading_meta WHERE key='reading-batch-v1'").get(),undefined);sql.close();
   assert.equal(db.importRows([require('../data/reading-batch/00.json')[0]],true).duplicate,1);
   const full=s.sets.find(x=>x.book==='Xanh Cam'&&x.test==='Test 01'&&x.kind==='full');assert.ok(full);
@@ -42,6 +50,14 @@ test('reviewed Xanh Cam Test 01: original key, 97/100 and read-only catalog',()=
   const graded=db.update('student',p7.id,{questionId:group.questions[0].id,answer:0});
   assert.equal(Object.hasOwn(graded.units[0].questions[0],'explanation'),true);
   db.finish('student',p7.id);
-  const stable=s.sets.length,totals=s.counts;db.close();db=createStore(file,{seed,batch:true});s=db.summary('student');assert.equal(s.sets.length,stable);assert.deepEqual(s.counts,totals);assert.equal(s.metrics.attempts,4);db.close();
+  const internP6=s.sets.filter(x=>x.book==='Intern'&&x.part===6);assert.equal(internP6.reduce((n,x)=>n+x.counts[6],0),96);
+  const p6test2=internP6.find(x=>x.test==='Test 02');assert.equal(p6test2.counts[6],16);
+  const p6=db.start('student',{setId:p6test2.id,mode:'practice'});
+  const p6questions=p6.units.flatMap(u=>u.questions);assert.deepEqual(p6questions.map(q=>q.originalNumber),Array.from({length:16},(_,i)=>131+i));
+  for(const q of p6questions){const privateQ=db.getUnit(q.id.split(':')[0]).questions.find(x=>x.originalNumber===q.originalNumber);db.update('student',p6.id,{questionId:q.id,answer:q.originalNumber===131?(privateQ.answer+1)%4:privateQ.answer});}
+  const p6result=db.finish('student',p6.id);assert.equal(p6result.result.correct,15);
+  assert.deepEqual(p6result.units.flatMap(u=>u.questions).filter(q=>p6result.result.errors.includes(q.id)).map(q=>q.originalNumber),[131]);
+  assert.equal(s.sets.filter(x=>x.book==='Intern'&&x.part===5).reduce((n,x)=>n+x.counts[5],0),258);
+  const stable=s.sets.length,totals=s.counts;db.close();db=createStore(file,{seed,batch:true});s=db.summary('student');assert.equal(s.sets.length,stable);assert.deepEqual(s.counts,totals);assert.equal(s.metrics.attempts,5);db.close();
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
