@@ -56,8 +56,7 @@ function viewListeningLibrary() {
   const allCount = [...books.values()].reduce((sum, book) => sum + availableListeningCount(book.lessons), 0);
   let html = '<section class="study-screen listening-library"><header class="study-page-head">' +
     '<h1>Luyện nghe TOEIC</h1><p>Chọn bộ nghe, Part và bài luyện.</p></header>' +
-    '<nav class="study-tabs" aria-label="Kỹ năng TOEIC"><a href="#practice" aria-current="page">Listening · Part 1–4</a>' +
-    '<a href="reading.html">Reading · Part 5–7</a></nav>' +
+    practiceTabs("listening") +
     '<div class="study-hero listening-hero"><div><span class="study-hero-label">TOEIC Listening</span>' +
     '<h2>Nghe kỹ.<br>Bắt đúng ý.</h2><p>Luyện từng Part với audio và câu hỏi theo bộ đề.</p></div>' +
     '<div class="study-hero-tile"><div class="listen-wave" aria-hidden="true">' +
@@ -75,7 +74,7 @@ function viewListeningLibrary() {
 
   if (!books.size) {
     const message = accountStatus === "loading" ? "Đang tải bộ nghe…" : accountStatus === "error" || account
-      ? "Chưa tải được bộ nghe." : '<button class="btn btn-primary btn-sm" onclick="openAccount()">Đăng nhập để luyện nghe</button>';
+      ? "Chưa tải được bộ nghe." : '<div class="trial-entry"><button class="btn btn-primary btn-sm" onclick="openTrial(1)">Học thử không cần tài khoản</button> <button class="btn btn-ghost btn-sm" onclick="openAccount()">Đăng nhập</button></div>';
     return html + '<div class="study-card study-empty">' + message + '</div></section>';
   }
 

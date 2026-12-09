@@ -34,7 +34,7 @@ function body(req,limit=22*1024*1024){return new Promise((resolve,reject)=>{let 
 function token(){const exp=Date.now()+8*3600000;const sig=crypto.createHmac('sha256',secret).update(String(exp)).digest('hex');return `${exp}.${sig}`;}
 function authorized(req){const raw=cookies(req).toeic_admin||'';const [exp,sig]=raw.split('.');if(!exp||!sig||Number(exp)<Date.now())return false;const expected=crypto.createHmac('sha256',secret).update(exp).digest('hex');return sig.length===expected.length&&crypto.timingSafeEqual(Buffer.from(sig),Buffer.from(expected));}
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.mp3':'audio/mpeg','.ogg':'audio/ogg','.wav':'audio/wav','.json':'application/json; charset=utf-8'};
-function serve(req,res,url){let name=decodeURIComponent(url.pathname==='/'?'/index.html':url.pathname);if(name.startsWith('/assets/audio/')||name.startsWith('/assets/images/')){const previewAsset=previewMedia.includes(name.slice(1));if(previewAsset){if(!listeningPreview||(!authorized(req)&&!auth.currentUser(cookies(req).toeic_user)))return reply(res,404,{error:'Not found'});return readPreviewMedia(root,name.slice(1)).then(buf=>{res.writeHead(200,{'content-type':types[path.extname(name)],'x-content-type-options':'nosniff','cache-control':'private, max-age=3600'});res.end(buf);},()=>reply(res,404,{error:'Not found'}));}const d=readLearner();if(!authorized(req)&&!d.questions.some(q=>d.sets.some(s=>s.id===q.setId&&s.published)&&(('/'+resolved(q,d).image)===name||('/'+resolved(q,d).audio)===name))&&!d.vocabCollections.some(c=>c.published&&('/'+c.cover)===name))return reply(res,404,{error:'Not found'});}const full=path.resolve(root,'.'+name);if(!full.startsWith(root+path.sep)||full.startsWith(store+path.sep)||full.startsWith(path.join(root,'data','reading-batch')+path.sep)||['READING-HOLD.json','READING-BATCH.md'].includes(path.basename(full))||path.relative(root,full).split(path.sep).some(p=>p.startsWith('.'))||full.startsWith(path.join(root,'test')+path.sep)||path.basename(full).startsWith('.')||['server.js','auth-store.js','reading-store.js','reading-seed.js','reading-routes.js','reading-rules.js','listening-preview.js'].includes(path.basename(full)))return reply(res,404,{error:'Not found'});fs.readFile(full,(e,data)=>{if(e)return reply(res,404,{error:'Not found'});res.writeHead(200,{'content-type':types[path.extname(full)]||'application/octet-stream','x-content-type-options':'nosniff','referrer-policy':'same-origin','x-frame-options':'DENY','cache-control':'no-cache'});res.end(data)});}
+function serve(req,res,url){let name=decodeURIComponent(url.pathname==='/'?'/index.html':url.pathname);if(name.startsWith('/assets/audio/')||name.startsWith('/assets/images/')){const previewAsset=previewMedia.includes(name.slice(1));if(previewAsset){if(!listeningPreview||(!authorized(req)&&!auth.currentUser(cookies(req).toeic_user)))return reply(res,404,{error:'Not found'});return readPreviewMedia(root,name.slice(1)).then(buf=>{res.writeHead(200,{'content-type':types[path.extname(name)],'x-content-type-options':'nosniff','cache-control':'private, max-age=3600'});res.end(buf);},()=>reply(res,404,{error:'Not found'}));}const d=readLearner();if(!authorized(req)&&!d.questions.some(q=>d.sets.some(s=>s.id===q.setId&&s.published)&&(('/'+resolved(q,d).image)===name||('/'+resolved(q,d).audio)===name))&&!d.vocabCollections.some(c=>c.published&&('/'+c.cover)===name))return reply(res,404,{error:'Not found'});}const full=path.resolve(root,'.'+name);if(!full.startsWith(root+path.sep)||full.startsWith(store+path.sep)||full.startsWith(path.join(root,'data','reading-batch')+path.sep)||['READING-HOLD.json','READING-BATCH.md'].includes(path.basename(full))||path.relative(root,full).split(path.sep).some(p=>p.startsWith('.'))||full.startsWith(path.join(root,'test')+path.sep)||path.basename(full).startsWith('.')||['server.js','auth-store.js','reading-store.js','reading-seed.js','reading-routes.js','reading-rules.js','listening-preview.js','trial-catalog.js'].includes(path.basename(full)))return reply(res,404,{error:'Not found'});fs.readFile(full,(e,data)=>{if(e)return reply(res,404,{error:'Not found'});res.writeHead(200,{'content-type':types[path.extname(full)]||'application/octet-stream','x-content-type-options':'nosniff','referrer-policy':'same-origin','x-frame-options':'DENY','cache-control':'no-cache'});res.end(data)});}
 function validQuestion(q,sets){return q&&Number.isInteger(q.part)&&q.part>=1&&q.part<=7&&typeof q.question==='string'&&q.question.trim().length>0&&Array.isArray(q.options)&&(q.options.length===4||(q.part===2&&q.options.length===3))&&q.options.every(v=>typeof v==='string'&&v.trim())&&Number.isInteger(q.answer)&&q.answer>=0&&q.answer<q.options.length&&sets.some(s=>s.id===q.setId);}
 const safeText=v=>typeof v==='string'?v.trim().slice(0,10000):'';
 const isTyped=s=>['full','mini','part'].includes(s?.kind);
@@ -44,9 +44,34 @@ function groupOK(q,d){return !q.groupId||d.groups.some(g=>g.id===q.groupId&&g.se
 function checkDraft(q,d){const s=d.sets.find(s=>s.id===q.setId);return !isTyped(s)||!s.published;}
 function nextQuestionId(d){let id;do{id=crypto.randomInt(100000000,999999999);}while(d.questions.some(q=>q.id===id));return id;}
 function questionFields(q){return {part:q.part,question:safeText(q.question),options:q.options.map(safeText),answer:q.answer,explanation:safeText(q.explanation),transcript:safeText(q.transcript),passage:safeText(q.passage),image:safeText(q.image),audio:safeText(q.audio),difficulty:safeText(q.difficulty).slice(0,50),topic:safeText(q.topic).slice(0,120),groupId:safeText(q.groupId).slice(0,64)};}
+const trialCatalog=require('./trial-catalog').createTrialCatalog({
+  root, readingStore, readListening:readLearner, resolveQuestion:resolved, previewMedia, readPreviewMedia
+});
 const server=http.createServer(async(req,res)=>{try{
  const url=new URL(req.url,'http://localhost');
  if(req.method!=='GET'&&!sameOrigin(req))return reply(res,403,{error:'Origin không hợp lệ'});
+ const trialPart=/^\/api\/trial\/([1-7])$/.exec(url.pathname);
+ if(trialPart&&(req.method==='GET'||req.method==='POST')){
+   const part=Number(trialPart[1]), bundle=trialCatalog.get(part);
+   if(!bundle.groups.length)return reply(res,404,{error:'Chưa có bài thử khả dụng cho Part này.'});
+   if(req.method==='GET')return reply(res,200,trialCatalog.publicBundle(part,bundle));
+   const data=await body(req,2048);
+   if(data?.id!==bundle.id)return reply(res,409,{error:'Bài thử đã đổi. Hãy mở lại Part này.'});
+   const questions=bundle.groups.flatMap(group=>group.questions);
+   if(!Array.isArray(data.answers)||data.answers.length!==questions.length||
+      !data.answers.every((a,i)=>a===null||Number.isInteger(a)&&a>=0&&a<questions[i].options.length)){
+     return reply(res,400,{error:'Câu trả lời không hợp lệ.'});
+   }
+   return reply(res,200,{correct:questions.filter((q,i)=>q.answer===data.answers[i]).length,
+    review:questions.map(q=>({answer:q.answer,explanation:q.explanation,options:q.reviewOptions}))});
+ }
+ const trialMedia=/^\/api\/trial\/media\/([1-4])\/([0-4])\/(audio|image)$/.exec(url.pathname);
+ if(trialMedia&&req.method==='GET'){
+   const media=await trialCatalog.media(Number(trialMedia[1]),Number(trialMedia[2]),trialMedia[3]);
+   if(!media)return reply(res,404,{error:'Chưa có học liệu cho bài thử.'});
+   res.writeHead(200,{'content-type':types[media.ext]||'application/octet-stream','x-content-type-options':'nosniff','cache-control':'private, max-age=600'});
+   return res.end(media.bytes);
+ }
  const user=auth.currentUser(cookies(req).toeic_user);
  if((url.pathname.startsWith('/api/reading/')||url.pathname.startsWith('/api/admin/reading/'))&&await readingRoute({req,res,url,user,admin:authorized(req),store:readingStore,body,reply}))return;
  if(url.pathname==='/api/auth/me'&&req.method==='GET')return reply(res,200,{user:user?{id:user.id,email:user.email}:null,state:user?auth.readState(user.id):null});
@@ -65,7 +90,7 @@ const server=http.createServer(async(req,res)=>{try{
  if(url.pathname==='/api/user/state'&&req.method==='PUT'){
    if(!user)return reply(res,401,{error:'Cần đăng nhập'});
    const b=await body(req,2*1024*1024);if(!b||typeof b!=='object'||Array.isArray(b))return reply(res,400,{error:'Dữ liệu không hợp lệ'});
-   const allowed=['profile','settings','streak','xp','questionsDone','lastScore','errors','vocabState','myVocab','attempts','roadmap','theoryDone','lastActivityDate','activeSession'];const clean=Object.fromEntries(allowed.filter(k=>Object.hasOwn(b,k)).map(k=>[k,b[k]]));auth.saveState(user.id,clean);return reply(res,200,{ok:true});
+   const allowed=['profile','settings','streak','xp','questionsDone','lastScore','errors','vocabState','vocabSession','myVocab','attempts','roadmap','theoryDone','lastActivityDate','activeSession'];const clean=Object.fromEntries(allowed.filter(k=>Object.hasOwn(b,k)).map(k=>[k,b[k]]));auth.saveState(user.id,clean);return reply(res,200,{ok:true});
  }
  if(url.pathname==='/api/vocab/library'&&req.method==='GET'){
    const preview=authorized(req)&&(!user||url.searchParams.get('preview')==='1');

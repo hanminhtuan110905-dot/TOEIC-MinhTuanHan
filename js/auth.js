@@ -2,8 +2,8 @@
 
 const params = new URLSearchParams(location.search);
 const next = params.get('next');
-const allowedViews = ['practice', 'theory', 'vocab', 'errors', 'roadmap', 'stats', 'settings', 'soon', 'profile', 'dashboard', 'mock', 'placement'];
-const destination = next === 'reading' ? 'reading.html' : 'index.html' + (allowedViews.includes(next) ? '#' + next : '');
+const allowedViews = ['practice', 'theory', 'vocab', 'errors', 'roadmap', 'stats', 'settings', 'soon', 'profile', 'dashboard', 'mock', 'placement','history'];
+const destination = next === 'reading' ? 'index.html#practice/reading' : 'index.html' + (allowedViews.includes(next) ? '#' + next : '');
 
 const byId = id => document.getElementById(id);
 const form = byId('authForm');

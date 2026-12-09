@@ -113,6 +113,13 @@ function createStore(filename,{seed=[],batch=false,seedStarter=false,clock=Date.
  function errors(userId,page=1){active(userId);const rows=db.prepare("SELECT payload FROM reading_attempts WHERE user_id=? AND status='submitted' ORDER BY updated DESC").all(userId).map(readAttempt);const seen=new Set(),items=[];for(const a of rows){for(const q of R.flat(a.units)){if(seen.has(q.id))continue;seen.add(q.id);const picked=a.answers[q.id];if(picked===q.answer)continue;items.push({attemptId:a.id,index:q.number-1,part:q.part,question:q.question,picked:Number.isInteger(picked)?picked:null,answer:q.answer,options:q.options,explanation:q.explanation,submittedAt:a.submittedAt});}}
   page=Math.max(1,Math.min(100000,Math.floor(Number(page)||1)));const size=20;return {items:items.slice((page-1)*size,page*size),total:items.length,page,size};
  }
- return {adminList,getUnit,saveUnit,changeStatus,importRows,createSet,changeSet,summary,options,start,get,update,finish,history,errors,close:()=>db.close()};
+ function trialUnits(part){
+  const set=batchSets.find(item=>item.book==='Xanh Cam'&&item.test==='Test 01'&&item.part===part);
+  const units=set?setUnits(set)||[]:[];
+  if(part===5)return units.slice(0,5);
+  const group=units.find(unit=>unit.questions.length>=3&&unit.questions.length<=5);
+  return group?[group]:[];
+ }
+ return {adminList,getUnit,saveUnit,changeStatus,importRows,createSet,changeSet,summary,trialUnits,options,start,get,update,finish,history,errors,close:()=>db.close()};
 }
 module.exports={createStore};

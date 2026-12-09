@@ -1,6 +1,8 @@
 'use strict';
 (()=>{
 const root=document.getElementById('rdRoot'),accountEl=document.getElementById('rdAccount');
+const embedded=Boolean(document.getElementById('readingPractice'));
+const prefix=embedded?'#practice/reading':'#';
 const parts={5:{en:'Incomplete Sentences',vi:'Hoàn thành câu',count:30,time:'Từ loại · Ngữ pháp · Từ vựng',icon:'Aa'},6:{en:'Text Completion',vi:'Hoàn thành đoạn văn',count:16,time:'Từ nối · Ngữ cảnh · Điền câu',icon:'¶'},7:{en:'Reading Comprehension',vi:'Đọc hiểu',count:54,time:'Đoạn đơn · Đoạn kép · Đoạn ba',icon:'▤'}};
 const levels={Beginner:'Cơ bản',Intermediate:'Trung cấp',Advanced:'Nâng cao'};
 let summary=null,user=null,attempt=null,route={type:'home'},ticket=0,busy=false,clockOffset=0,timer=null,timedOut=false,reviewIndex=0,notice='';
@@ -15,12 +17,16 @@ async function api(path,method='GET',data){
  const r=await fetch('/api/reading/'+path,{method,credentials:'same-origin',cache:'no-store',headers:{'content-type':'application/json'},body:data===undefined?undefined:JSON.stringify(data)});
  let v;try{v=await r.json();}catch{throw Object.assign(Error('Máy chủ trả dữ liệu không hợp lệ'),{status:r.status});}if(!r.ok)throw Object.assign(Error(v.error||'Không thể kết nối'),{status:r.status});return v;
 }
-function set(html){root.innerHTML=html;root.setAttribute('aria-busy','false');}
+function set(html){
+ root.innerHTML=html;
+ if(embedded)for(const link of root.querySelectorAll('a[href^="#"]'))link.setAttribute('href',prefix+'/'+link.getAttribute('href').slice(1));
+ root.setAttribute('aria-busy','false');
+}
 function loading(){root.setAttribute('aria-busy','true');root.innerHTML='<div class="rd-loading"><span class="rd-spinner"></span> Đang tải…</div>';}
 function errorMessage(e){return '<div class="rd-alert" role="alert">'+esc(e.message||e)+'</div>';}
 function alertUser(message){notice=String(message);const el=$('rdNotice');if(el){el.textContent=notice;el.hidden=!notice;}}
-function nav(type,partOrId,index){let h=type==='home'?'#overview':type==='part'?'#part/'+partOrId:type==='attempt'?'#attempt/'+partOrId:type==='review'?'#review/'+partOrId+'/'+(index||0):'#'+type+(partOrId?'/'+partOrId:'');if(location.hash===h)loadRoute();else location.hash=h;}
-function readRoute(){const [type,id,idx]=location.hash.slice(1).split('/');if(type==='part'&&[5,6,7].includes(Number(id)))return {type,part:Number(id)};if(['attempt','review'].includes(type)&&/^[a-f0-9-]{36}$/.test(id||''))return {type,id,index:Math.max(0,Math.floor(Number(idx)||0))};if(['history','errors'].includes(type))return {type,page:Math.max(1,Math.min(100000,Number(id)||1))};return {type:'home'};}
+function nav(type,partOrId,index){let h=type==='home'?'#overview':type==='part'?'#part/'+partOrId:type==='attempt'?'#attempt/'+partOrId:type==='review'?'#review/'+partOrId+'/'+(index||0):'#'+type+(partOrId?'/'+partOrId:'');if(embedded){goReadingPath(h.slice(1));return;}if(location.hash===h)loadRoute();else location.hash=h;}
+function readRoute(){const [type,id,idx]=location.hash.slice(embedded ? prefix.length+1 : 1).split('/');if(type==='part'&&[5,6,7].includes(Number(id)))return {type,part:Number(id)};if(['attempt','review'].includes(type)&&/^[a-f0-9-]{36}$/.test(id||''))return {type,id,index:Math.max(0,Math.floor(Number(idx)||0))};if(['history','errors'].includes(type))return {type,page:Math.max(1,Math.min(100000,Number(id)||1))};return {type:'home'};}
 function tabs(active){return '<nav class="rd-tabs" aria-label="Reading">'+[['home','Tổng quan'],['history','Lịch sử làm bài'],['errors','Sổ lỗi sai']].map(([k,t])=>'<a class="'+(active===k?'active':'')+'" href="'+(k==='home'?'#overview':'#'+k)+'">'+t+'</a>').join('')+'</nav>';}
 function top(title,sub,active='home'){return '<div class="rd-page-head"><div><span class="eyebrow">READING CENTER</span><h1>'+esc(title)+'</h1><p>'+esc(sub)+'</p></div><a class="rd-link" href="index.html#practice">← Về luyện tập</a></div>'+tabs(active);}
 function countFor(s){return [5,6,7].reduce((n,p)=>n+(s.counts[p]||0),0);}
@@ -83,22 +89,28 @@ function resultPage(){
 function paging(type,v){const pages=Math.max(1,Math.ceil(v.total/v.size));return '<div class="rd-pagination">'+(v.page>1?'<a class="btn btn-ghost btn-sm" href="#'+type+'/'+(v.page-1)+'">← Trước</a>':'')+'<span>Trang '+v.page+' / '+pages+' · '+fmt(v.total)+' mục</span>'+(v.page<pages?'<a class="btn btn-ghost btn-sm" href="#'+type+'/'+(v.page+1)+'">Sau →</a>':'')+'</div>';}
 function historyPage(v){set(top('Lịch sử làm bài','Xem lại kết quả và lời giải của những lượt Reading đã nộp.','history')+noticeBox()+'<section class="rd-history-list">'+(v.items.length?v.items.map(a=>'<article class="rd-history-item"><div><span class="rd-tag">'+(a.mode==='exam'?'THI THỬ':'LUYỆN TẬP')+'</span><h3>'+esc(a.title)+'</h3><p>'+esc(date(a.submittedAt))+'</p></div><div class="rd-history-score"><strong>'+a.correct+'/'+a.total+'</strong><small>'+a.percent+'% đúng</small></div><a class="btn btn-primary btn-sm" href="#attempt/'+esc(a.id)+'">Xem kết quả →</a></article>').join(''):'<div class="rd-empty"><h3>Chưa có bài đã nộp</h3><p>Kết quả sẽ xuất hiện ở đây sau khi hoàn thành bài.</p><a class="btn btn-primary" href="#overview">Bắt đầu học</a></div>')+'</section>'+paging('history',v));}
 function errorsPage(v){set(top('Sổ lỗi sai Reading','Những câu sai hoặc bỏ trống ở lượt làm gần nhất của từng câu.','errors')+noticeBox()+'<section class="rd-history-list">'+(v.items.length?v.items.map(x=>'<article class="rd-error-item"><span class="rd-tag">PART '+x.part+'</span><h3>'+esc(x.question)+'</h3><div class="rd-error-answers"><span>Đã chọn: '+(x.picked==null?'Bỏ trống':letter(x.picked)+' · '+esc(x.options[x.picked]))+'</span><b>Đúng: '+letter(x.answer)+' · '+esc(x.options[x.answer])+'</b></div><p>'+esc(x.explanation)+'</p><a class="rd-link" href="#review/'+esc(x.attemptId)+'/'+x.index+'">Mở bài đọc và lời giải →</a></article>').join(''):'<div class="rd-empty"><h3>Chưa có câu cần ôn</h3><p>Làm bài để hệ thống tự ghi nhận các câu sai.</p><a class="btn btn-primary" href="#overview">Luyện Reading</a></div>')+'</section>'+paging('errors',v));}
-function login(){stopTimer();set(top('Luyện đọc hiểu TOEIC','Đăng nhập để lưu bài làm và lịch sử Reading.')+'<div class="rd-empty"><h2>Đăng nhập tài khoản học viên</h2><p>Kho Reading và kết quả cá nhân được bảo vệ bởi phiên đăng nhập.</p><a class="btn btn-primary" href="auth.html?next=reading">Đăng nhập →</a> <a class="btn btn-ghost" href="auth.html?mode=register&amp;next=reading">Đăng ký</a></div>');}
+function login(){stopTimer();set(top('Luyện đọc hiểu TOEIC','Đăng nhập để lưu bài làm và lịch sử Reading.')+'<div class="rd-empty"><h2>Đăng nhập tài khoản học viên</h2><p>Bạn có thể làm một bài thử hoặc đăng nhập để mở kho đề.</p> <a class="btn btn-primary" href="index.html#trial" onclick="if(typeof openTrial===\'function\'){openTrial(5);return false;}" >Học thử Reading</a> <a class="btn btn-ghost" href="auth.html?next=reading">Đăng nhập →</a> <a class="btn btn-ghost" href="auth.html?mode=register&amp;next=reading">Đăng ký</a></div>');}
 async function loadRoute(){
  const token=++ticket;stopTimer();route=readRoute();notice='';loading();
  try{
-  if(!user){const r=await fetch('/api/auth/me',{credentials:'same-origin',cache:'no-store'});if(!r.ok)throw Error('Không tải được tài khoản');const v=await r.json();if(token!==ticket)return;user=v.user;if(!user){login();return;}accountEl.textContent='Tài khoản';accountEl.href='index.html#profile';}
+  if(!user){const r=await fetch('/api/auth/me',{credentials:'same-origin',cache:'no-store'});if(!r.ok)throw Error('Không tải được tài khoản');const v=await r.json();if(token!==ticket)return;user=v.user;if(!user){login();return;}if(accountEl){accountEl.textContent='Tài khoản';accountEl.href='index.html#profile';}}
   if(route.type==='home'||route.type==='part'){const v=await api('summary');if(token!==ticket)return;summary=v;if(route.type==='home')home();else partPage(route.part);}
   else if(route.type==='history'||route.type==='errors'){const v=await api(route.type+'?page='+route.page);if(token!==ticket)return;route.type==='history'?historyPage(v):errorsPage(v);}
   else{const v=await api('attempts/'+route.id);if(token!==ticket)return;sync(v);if(v.status==='abandoned'){set(top('Bài đã bỏ','Bài làm này không được tính vào lịch sử.')+'<a class="btn btn-primary" href="#overview">Về Reading</a>');return;}if(route.type==='review'&&v.status==='submitted'){reviewIndex=route.index;exam(true);}else if(v.status==='submitted')resultPage();else exam();}
  }catch(e){if(token!==ticket)return;if(e.status===401){user=null;login();return;}set(top('Reading Center','Không tải được nội dung.')+errorMessage(e)+btn('retry','Thử lại','btn btn-primary'));}
 }
-async function start(config){if(busy)return;if(summary?.active){if(confirm('Đang có bài chưa nộp. Mở lại bài đó?'))nav('attempt',summary.active.id);return;}busy=true;try{const a=await api('attempts','POST',config);sync(a);nav('attempt',a.id);}catch(e){alertUser(e.message);if(e.status===409){try{summary=await api('summary');if(summary.active)alertUser('Đang có bài chưa nộp. Tải lại Tổng quan để tiếp tục.');}catch{}}}finally{busy=false;}}
+async function start(config){if(busy)return;if(summary?.active){if(await askNotice('Đang có bài chưa nộp. Mở lại bài đó?'))nav('attempt',summary.active.id);return;}busy=true;try{const a=await api('attempts','POST',config);sync(a);nav('attempt',a.id);}catch(e){alertUser(e.message);if(e.status===409){try{summary=await api('summary');if(summary.active)alertUser('Đang có bài chưa nộp. Tải lại Tổng quan để tiếp tục.');}catch{}}}finally{busy=false;}}
 async function mutate(payload){if(busy||!attempt||attempt.status!=='active')return;busy=true;const id=attempt.id,token=ticket;try{const a=await api('attempts/'+id,'PATCH',payload);if(token!==ticket)return;sync(a);notice='';busy=false;if(a.status==='submitted')resultPage();else exam(false,true);}catch(e){if(token===ticket)alertUser(e.message);}finally{busy=false;}}
-async function submit(auto=false){if(busy||!attempt||attempt.status!=='active')return;const total=flat(attempt).length,left=total-Object.keys(attempt.answers).length;if(!auto&&!confirm('Nộp bài Reading? '+(left?'Còn '+left+' câu chưa trả lời.':'Đã trả lời tất cả câu.')))return;busy=true;const id=attempt.id,token=ticket;try{const a=await api('attempts/'+id+'/submit','POST',{});if(token!==ticket)return;sync(a);resultPage();}catch(e){if(token===ticket){alertUser('Chưa nộp được bài: '+e.message);if(auto){setTimeout(()=>{if(attempt?.id===id&&attempt.status==='active')timedOut=false;},5000);}}}finally{busy=false;}}
-async function abandon(id){if(busy||!confirm('Bỏ bài chưa nộp? Bài này sẽ không tính vào kết quả.'))return;busy=true;try{await api('attempts/'+id+'/abandon','POST',{});await loadRoute();}catch(e){alertUser(e.message);}finally{busy=false;}}
-function move(i){if(!attempt)return;const n=flat(attempt).length;i=Math.max(0,Math.min(n-1,i));if(route.type==='review'){reviewIndex=i;history.replaceState(null,'','#review/'+attempt.id+'/'+i);route.index=i;exam(true,true);}else mutate({index:i});}
-root.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(!b||b.disabled)return;const action=b.dataset.action,idx=Number(b.dataset.index);
+async function submit(auto=false){if(busy||!attempt||attempt.status!=='active')return;const total=flat(attempt).length,left=total-Object.keys(attempt.answers).length;if(!auto&&!await askNotice('Nộp bài Reading? '+(left?'Còn '+left+' câu chưa trả lời.':'Đã trả lời tất cả câu.')))return;busy=true;const id=attempt.id,token=ticket;try{const a=await api('attempts/'+id+'/submit','POST',{});if(token!==ticket)return;sync(a);resultPage();}catch(e){if(token===ticket){alertUser('Chưa nộp được bài: '+e.message);if(auto){setTimeout(()=>{if(attempt?.id===id&&attempt.status==='active')timedOut=false;},5000);}}}finally{busy=false;}}
+async function abandon(id){if(busy||!await askNotice('Bỏ bài chưa nộp? Bài này sẽ không tính vào kết quả.'))return;busy=true;try{await api('attempts/'+id+'/abandon','POST',{});await loadRoute();}catch(e){alertUser(e.message);}finally{busy=false;}}
+function move(i){if(!attempt)return;const n=flat(attempt).length;i=Math.max(0,Math.min(n-1,i));if(route.type==='review'){reviewIndex=i;if(embedded)history.replaceState(history.state,'',prefix+'/review/'+attempt.id+'/'+i);else history.replaceState(null,'','#review/'+attempt.id+'/'+i);route.index=i;exam(true,true);}else mutate({index:i});}
+root.addEventListener('click',e=>{
+ const link=e.target.closest('a');
+ const href=link?.getAttribute('href');
+ if(embedded&&href?.startsWith(prefix+'/')&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){
+  e.preventDefault();goReadingPath(href.slice(prefix.length+1));return;
+ }
+ const b=e.target.closest('[data-action]');if(!b||b.disabled)return;const action=b.dataset.action,idx=Number(b.dataset.index);
  if(action==='full')start({mode:'exam',full:true});
  else if(action==='set-start')start({mode:'exam',setId:b.dataset.id});
  else if(action==='set-practice')start({mode:'practice',setId:b.dataset.id});
@@ -117,7 +129,12 @@ root.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(!
 });
 root.addEventListener('change',e=>{if(e.target.id==='rdBook'){const test=$('rdTest');if(test)test.value='';updateCatalog();}else if(e.target.id==='rdTest')updateCatalog();else if(e.target.form?.id==='rdConfig'&&['topic','level'].includes(e.target.name))updateOptions();});
 root.addEventListener('submit',e=>{if(e.target.id!=='rdConfig')return;e.preventDefault();const fd=new FormData(e.target);start({part:route.part,topic:fd.get('topic'),level:fd.get('level'),count:Number(fd.get('count')),mode:e.submitter?.value||'practice'});});
-window.addEventListener('hashchange',loadRoute);
-window.addEventListener('pageshow',e=>{if(e.persisted)loadRoute();});
-if(!location.hash)history.replaceState(null,'','#overview');loadRoute();
+if(embedded){
+ window.ReadingPractice={open:loadRoute,hide:()=>{ticket++;stopTimer();}};
+}else{
+ window.addEventListener('hashchange',loadRoute);
+ window.addEventListener('pageshow',e=>{if(e.persisted)loadRoute();});
+ if(!location.hash)history.replaceState(null,'','#overview');
+ loadRoute();
+}
 })();

@@ -97,6 +97,6 @@ function viewProgressDashboard() {
     '<div class="progress-legend"><span><i></i>Đúng <b>' + progressNumber.format(correct) +
     '</b></span><span><i></i>Sai hoặc bỏ trống <b>' + progressNumber.format(total - correct) + '</b></span></div></section></div>' +
     '<section class="study-card progress-history"><div class="study-section-head"><div><h2>Bài làm gần đây</h2><p>Lịch sử luyện tập và thi thử trên trang học.</p></div>' +
-    '<a class="study-link" href="reading.html#history">Lịch sử Reading →</a></div>' +
+    '<a class="study-link" href="#history" onclick="go(\'history\');return false">Lịch sử làm bài →</a></div>' +
     (rows ? '<ol>' + rows + '</ol>' : '<p class="study-history-empty">Chưa có bài làm để hiển thị.</p>') + '</section></section>';
 }
