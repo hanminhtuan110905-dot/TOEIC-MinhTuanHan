@@ -40,7 +40,14 @@ async function loadAccount() {
     updateHero();updateAccountButton();
   } catch(e) {accountStatus='error';console.warn('Không tải được tài khoản',e);}
 }
-function updateAccountButton(){const b=document.getElementById('accountBtn');if(b)b.textContent=account?(state.profile.name||'Hồ sơ'):'Đăng nhập';}
+function updateAccountButton(){
+  const button = document.getElementById('accountBtn');
+  if (button) button.textContent = account ? 'Hồ sơ' : 'Đăng nhập';
+  const register = document.getElementById('registerBtn');
+  if (register) register.hidden = Boolean(account);
+  const mobileRegister = document.getElementById('mobileRegisterBtn');
+  if (mobileRegister) mobileRegister.hidden = Boolean(account);
+}
 function openAccount(){if(account)go('profile');else location.href='auth.html?next='+encodeURIComponent(currentView);}
 async function logoutAccount(){try{await saveQueue;}catch(e){alert('Tiến độ chưa lưu được; thử lại khi server hoạt động.');return;}await fetch('/api/auth/logout',{method:'POST'});account=null;localStorage.removeItem(LS_KEY);localStorage.removeItem(SESSION_KEY);location.replace('index.html');}
 
@@ -190,7 +197,8 @@ function initLanding() {
   document.getElementById("moreMenu").innerHTML = NAV_MORE.map(n =>
     '<button onclick="go(\'' + n.id + '\')">' + n.label + "</button>").join("");
   document.getElementById("mobileMenu").innerHTML = NAV_MAIN.concat(NAV_MORE).map(n =>
-    '<button onclick="go(\'' + n.id + '\')">' + n.label + "</button>").join("");
+    '<button onclick="go(\'' + n.id + '\')">' + n.label + "</button>").join("") +
+    '<p id="mobileRegisterBtn"><a href="auth.html?mode=register&amp;next=profile">Đăng ký tài khoản</a></p>';
 
   // 9 thẻ tính năng (nối đúng chức năng đã có)
   const feats = [
@@ -263,14 +271,15 @@ function renderView(view) {
 // ---------- Hồ sơ & mục tiêu (A1) ----------
 function viewProfile() {
   const p = state.profile;
-  return '<h2>Hồ sơ &amp; mục tiêu</h2><p class="muted">Đăng nhập Google / thanh toán / AI là khung chờ trong bản tĩnh này — hồ sơ lưu trên máy bạn (localStorage).</p>' +
+  return '<h2>Hồ sơ &amp; mục tiêu</h2>' +
+    (account ? '<p class="muted">Email tài khoản: ' + esc(account.email) + '</p>' : '<div class="panel"><p>Đăng nhập để lưu hồ sơ và tiến độ học.</p><div class="hero-cta"><a class="btn btn-primary" href="auth.html?next=profile">Đăng nhập</a> <a class="btn btn-ghost" href="auth.html?mode=register&amp;next=profile">Đăng ký</a></div></div>') +
     '<div class="panel"><label>Tên của bạn</label><input type="text" id="pfName" value="' + esc(p.name) + '">' +
     '<label>Mục tiêu điểm</label><select id="pfTarget">' + [450, 600, 700, 800, 900].map(t => '<option value="' + t + '"' + (p.target === t ? " selected" : "") + ">" + t + "+</option>").join("") + "</select>" +
     '<label>Ngày thi dự kiến</label><input type="date" id="pfDate" value="' + esc(p.examDate) + '">' +
     '<label>Số phút học mỗi ngày</label><input type="number" id="pfMin" value="' + p.dailyMinutes + '" min="5" max="240">' +
     '<label>Giờ nhắc học</label><input type="time" id="pfRem" value="' + esc(p.reminder) + '">' +
     '<p style="margin-top:16px"><button class="btn btn-primary" onclick="saveProfile()">Lưu hồ sơ</button></p></div>' +
-    (account ? '<div class="panel"><button class="btn btn-ghost" onclick="logoutAccount()">Đăng xuất</button></div>' : '<div class="panel">Tiến độ hiện lưu trên trình duyệt. <a href="auth.html">Đăng ký để lưu trên server</a>.</div>') + '<div class="panel"><h3>Thông tin hiện tại</h3><p>Streak: <b>' + state.streak + ' ngày</b> · XP: <b>' + state.xp + '</b> · Câu đã làm: <b>' + state.questionsDone + '</b></p></div>';
+    (account ? '<div class="panel"><button class="btn btn-ghost" onclick="logoutAccount()">Đăng xuất</button></div>' : '') + '<div class="panel"><h3>Thông tin hiện tại</h3><p>Streak: <b>' + state.streak + ' ngày</b> · XP: <b>' + state.xp + '</b> · Câu đã làm: <b>' + state.questionsDone + '</b></p></div>';
 }
 function saveProfile() {
   state.profile.name = document.getElementById("pfName").value.trim() || "Bạn học";

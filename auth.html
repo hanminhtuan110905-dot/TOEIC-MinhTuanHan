@@ -1,1 +1,47 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Đăng nhập | MinhtuanHanToeic</title><link rel="stylesheet" href="css/style.css"><style>.auth-wrap{max-width:440px;margin:60px auto;padding:0 20px}.auth-wrap input{width:100%;padding:13px;border:1px solid var(--border);border-radius:10px;font:inherit}.auth-wrap h1{font-size:32px}.auth-wrap .tabs button.active{background:var(--accent);color:#fff}</style></head><body><header><div class="header-inner"><a class="logo" href="index.html"><span class="logo-t">T</span> MinhtuanHanToeic</a><a style="margin-left:auto" href="index.html">← Trang chủ</a></div></header><main class="auth-wrap"><span class="eyebrow">Tài khoản học viên</span><h1>Học tiếp cùng tiến độ của bạn</h1><p>Đăng nhập để lưu hồ sơ và tiến độ trên máy chủ.</p><div class="tabs"><button class="active" data-mode="login">Đăng nhập</button><button data-mode="register">Đăng ký</button></div><form id="authForm" class="panel"><label>Email</label><input type="email" id="email" required autocomplete="email" maxlength="254"><label>Mật khẩu</label><input type="password" id="password" required minlength="12" maxlength="128" autocomplete="current-password"><p class="muted" id="hint">Mật khẩu tối thiểu 12 ký tự.</p><p id="authMessage" role="status"></p><button class="btn btn-primary" id="submitBtn" style="margin-top:16px">Đăng nhập</button></form></main><script src="js/auth.js"></script></body></html>
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tài khoản | MinhtuanHanToeic</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .auth-wrap{max-width:460px;margin:48px auto;padding:0 20px}
+    .auth-wrap h1{font-size:32px;margin-bottom:8px}
+    .auth-wrap .tabs button[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
+    .auth-wrap input{width:100%;padding:13px;border:1px solid var(--border);border-radius:10px;font:inherit}
+    .auth-wrap label{display:block;margin:12px 0 6px;font-weight:600}
+    .auth-wrap [hidden]{display:none}
+    #authMessage:not(:empty){margin-top:12px}
+    #submitBtn{width:100%;margin-top:16px}
+  </style>
+  <script defer src="js/auth-email.js"></script>
+  <script defer src="js/auth.js"></script>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <a class="logo" href="index.html"><span class="logo-t">T</span> MinhtuanHanToeic</a>
+      <a style="margin-left:auto" href="index.html">← Trang chủ</a>
+    </div>
+  </header>
+  <main class="auth-wrap">
+    <h1 id="authTitle">Đăng nhập</h1>
+    <p class="muted">Dùng tài khoản học viên để lưu tiến độ.</p>
+    <div class="tabs" role="group" aria-label="Tài khoản học viên">
+      <button type="button" data-mode="login" aria-pressed="true">Đăng nhập</button>
+      <button type="button" data-mode="register" aria-pressed="false">Đăng ký</button>
+    </div>
+    <noscript><p>Bật JavaScript để dùng tài khoản học viên.</p></noscript>
+    <form id="authForm" class="panel" method="post" novalidate>
+      <label for="email">Email</label>
+      <input type="email" id="email" name="email" required autocomplete="username" maxlength="254" autocapitalize="none" spellcheck="false" placeholder="ten@example.com">
+      <label for="password">Mật khẩu</label>
+      <input type="password" id="password" name="password" required minlength="12" maxlength="128" autocomplete="current-password" aria-describedby="passwordHint">
+      <p class="muted" id="passwordHint" hidden>Dùng ít nhất 12 ký tự.</p>
+      <p id="authMessage" role="status"></p>
+      <button type="submit" class="btn btn-primary" id="submitBtn" disabled>Đăng nhập</button>
+    </form>
+  </main>
+</body>
+</html>

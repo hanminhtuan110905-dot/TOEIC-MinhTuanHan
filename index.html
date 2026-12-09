@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/vocab-v2.css">
+<style>#registerBtn[hidden]{display:none}</style>
 </head>
 <body>
 <!-- ================= HEADER (68px, sticky, không chồng chữ) ================= -->
@@ -21,6 +22,7 @@
     </div>
     <div class="header-actions">
       <button class="icon-btn" id="themeBtn" onclick="toggleTheme()" title="Sáng / tối">🌙</button>
+      <a class="btn btn-ghost btn-sm btn-text" id="registerBtn" href="auth.html?mode=register&amp;next=profile">Đăng ký</a>
       <button class="btn btn-primary btn-sm" id="accountBtn" onclick="openAccount()">Đăng nhập</button>
       <button class="icon-btn hamburger" onclick="toggleMobile()">☰</button>
     </div>
