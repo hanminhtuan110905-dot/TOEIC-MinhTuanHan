@@ -25,4 +25,64 @@ function listUsers(query,status,page){const term='%'+String(query||'').slice(0,2
 function getUser(id){const r=db.prepare('SELECT id,email,created_at,locked,state FROM users WHERE id=?').get(id);return r?summarizeUser(r):null;}
 function setLocked(id,locked){if(!getUser(id))return null;db.exec('BEGIN');try{db.prepare('UPDATE users SET locked=? WHERE id=?').run(locked?1:0,id);if(locked)db.prepare('DELETE FROM sessions WHERE user_id=?').run(id);db.exec('COMMIT');}catch(e){db.exec('ROLLBACK');throw e;}return getUser(id);}
 function revokeUserSessions(id){if(!getUser(id))return null;return db.prepare('DELETE FROM sessions WHERE user_id=?').run(id).changes;}
-module.exports={register,login,createSession,currentUser,logout,readState,saveState,listUsers,getUser,setLocked,revokeUserSessions,userCounts};
+db.exec("CREATE TABLE IF NOT EXISTS email_codes (email TEXT NOT NULL, purpose TEXT NOT NULL, digest BLOB NOT NULL, sent_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, tries_left INTEGER NOT NULL, PRIMARY KEY (email, purpose)); CREATE INDEX IF NOT EXISTS email_codes_expiry ON email_codes(expires_at);");
+
+const codeSecret = crypto.randomBytes(32);
+const codeDigest = (email, purpose, code) => crypto.createHmac('sha256', codeSecret)
+  .update(JSON.stringify([email, purpose, code])).digest();
+const findAccount = db.prepare('SELECT id, locked FROM users WHERE email=?');
+const findCode = db.prepare('SELECT * FROM email_codes WHERE email=? AND purpose=?');
+const removeCode = db.prepare('DELETE FROM email_codes WHERE email=? AND purpose=? AND digest=?');
+
+function issueEmailCode(email, purpose) {
+  const account = findAccount.get(email);
+  const canSend = purpose === 'register' ? !account : account && !account.locked;
+  if (!canSend) return null;
+
+  const now = Date.now();
+  const previous = findCode.get(email, purpose);
+  if (previous && now - previous.sent_at < 60_000) return null;
+  db.prepare('DELETE FROM email_codes WHERE expires_at <= ?').run(now);
+
+  const code = String(crypto.randomInt(1_000_000)).padStart(6, '0');
+  const digest = codeDigest(email, purpose, code);
+  db.prepare('INSERT INTO email_codes VALUES (?, ?, ?, ?, ?, 5) ON CONFLICT(email, purpose) DO UPDATE SET digest=excluded.digest, sent_at=excluded.sent_at, expires_at=excluded.expires_at, tries_left=excluded.tries_left')
+    .run(email, purpose, digest, now, now + 600_000);
+  return {code, dismiss: () => removeCode.run(email, purpose, digest)};
+}
+
+function completeEmailCode(email, purpose, code, password) {
+  if (typeof password !== 'string' || password.length < 12 || password.length > 128) {
+    throw Error('Mật khẩu cần 12–128 ký tự');
+  }
+  if (typeof code !== 'string' || !/^[0-9]{6}$/.test(code)) return false;
+
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const ticket = findCode.get(email, purpose);
+    let result = false;
+    if (ticket && ticket.expires_at > Date.now() && ticket.tries_left > 0) {
+      if (!crypto.timingSafeEqual(codeDigest(email, purpose, code), ticket.digest)) {
+        db.prepare('UPDATE email_codes SET tries_left=tries_left-1 WHERE email=? AND purpose=?').run(email, purpose);
+      } else {
+        removeCode.run(email, purpose, ticket.digest);
+        const account = findAccount.get(email);
+        if (purpose === 'register' && !account) {
+          result = register(email, password);
+        } else if (purpose === 'reset' && account && !account.locked) {
+          const salt = crypto.randomBytes(32);
+          db.prepare('UPDATE users SET password_hash=?, salt=? WHERE id=?').run(derive(password, salt), salt, account.id);
+          db.prepare('DELETE FROM sessions WHERE user_id=?').run(account.id);
+          result = true;
+        }
+      }
+    }
+    db.exec('COMMIT');
+    return result;
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
+}
+
+module.exports={register,login,createSession,currentUser,logout,readState,saveState,listUsers,getUser,setLocked,revokeUserSessions,userCounts,issueEmailCode,completeEmailCode};

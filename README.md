@@ -33,7 +33,20 @@ Ví dụ JSON:
 
 ## Tài khoản học viên và riêng tư
 
-Vào trang chủ rồi bấm **Đăng nhập** để tạo tài khoản bằng email và mật khẩu tối thiểu 12 ký tự. Mật khẩu được băm bằng scrypt với salt riêng; cookie phiên đăng nhập có `HttpOnly` và `SameSite=Strict`. Hồ sơ, tiến độ và bài đang làm của tài khoản được lưu trong `storage/users.sqlite` trên máy chạy server. Không đưa file này, `storage/content.json`, ảnh/audio riêng hay mật khẩu lên GitHub. Bản chạy local dùng HTTP ở `localhost`; nếu triển khai Internet phải dùng HTTPS và đặt `COOKIE_SECURE=1`, thêm xác thực email, backup và quản lý vận hành trước khi thu thập dữ liệu người dùng thật.
+Vào trang chủ rồi bấm **Đăng ký** để tạo tài khoản bằng email và mật khẩu tối thiểu 12 ký tự. Mã email dùng khi đăng ký và khi bấm **Quên mật khẩu?** ở màn đăng nhập. Hồ sơ và tiến độ lưu trong `storage/users.sqlite`. Khi đổi mật khẩu, các phiên đăng nhập cũ hết hiệu lực.
+
+### Thử mã email trên máy
+
+Dùng máy chủ local và tài khoản thử. Mã hiện trong terminal ở dòng `TOEIC_MAIL_TEST`.
+
+- PowerShell: `$env:TOEIC_MAIL_MODE = 'test'` rồi chạy `npm start`.
+- macOS hoặc Linux: `TOEIC_MAIL_MODE=test npm start`.
+
+Giữ cấu hình `ADMIN_PASSWORD` như khi chạy web bình thường. Chế độ thử bị tắt khi `NODE_ENV=production`.
+
+### Gửi email thật
+
+Cấu hình `BREVO_API_KEY` và `TOEIC_MAIL_FROM` trong môi trường máy chủ. `TOEIC_MAIL_FROM` là địa chỉ gửi được Brevo chấp nhận. Bỏ biến `TOEIC_MAIL_MODE` khi gửi thật. Giữ khóa API và `storage/users.sqlite` ngoài Git. Bản chạy local dùng HTTP ở `localhost`. Khi đưa lên Internet, dùng HTTPS và đặt `COOKIE_SECURE=1`.
 
 Đề nhập từ quản trị chỉ gửi câu hỏi đã xuất bản cho tài khoản học viên; đáp án/giải thích nằm trên server và chỉ trả về khi chấm. Nội dung câu đã xuất bản vẫn có thể được người học xem và chụp lại; không thể bảo đảm chống sao chép tuyệt đối. Các câu mẫu gốc vẫn có sẵn trong mã frontend.
 
