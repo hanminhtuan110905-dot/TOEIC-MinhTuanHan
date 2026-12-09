@@ -15,8 +15,6 @@ const password = process.env.ADMIN_PASSWORD;
 if (!password || password.length < 12) { console.error('Set ADMIN_PASSWORD (at least 12 characters) before starting.'); process.exit(1); }
 fs.mkdirSync(store,{recursive:true});
 const auth = require('./auth-store');
-const authMail = require('./auth-mail');
-const normalizeEmail = require('./js/auth-email');
 const readingStore=require('./reading-store').createStore(path.join(store,'reading.sqlite'),{seed:require('./reading-seed'),batch:true});
 const readingRoute=require('./reading-routes');
 for (const dir of ['audio','images']) fs.mkdirSync(path.join(media,dir),{recursive:true});
@@ -36,7 +34,7 @@ function body(req,limit=22*1024*1024){return new Promise((resolve,reject)=>{let 
 function token(){const exp=Date.now()+8*3600000;const sig=crypto.createHmac('sha256',secret).update(String(exp)).digest('hex');return `${exp}.${sig}`;}
 function authorized(req){const raw=cookies(req).toeic_admin||'';const [exp,sig]=raw.split('.');if(!exp||!sig||Number(exp)<Date.now())return false;const expected=crypto.createHmac('sha256',secret).update(exp).digest('hex');return sig.length===expected.length&&crypto.timingSafeEqual(Buffer.from(sig),Buffer.from(expected));}
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.mp3':'audio/mpeg','.ogg':'audio/ogg','.wav':'audio/wav','.json':'application/json; charset=utf-8'};
-function serve(req,res,url){let name=decodeURIComponent(url.pathname==='/'?'/index.html':url.pathname);if(name.startsWith('/assets/audio/')||name.startsWith('/assets/images/')){const previewAsset=previewMedia.includes(name.slice(1));if(previewAsset){if(!listeningPreview||(!authorized(req)&&!auth.currentUser(cookies(req).toeic_user)))return reply(res,404,{error:'Not found'});return readPreviewMedia(root,name.slice(1)).then(buf=>{res.writeHead(200,{'content-type':types[path.extname(name)],'x-content-type-options':'nosniff','cache-control':'private, max-age=3600'});res.end(buf);},()=>reply(res,404,{error:'Not found'}));}const d=readLearner();if(!authorized(req)&&!d.questions.some(q=>d.sets.some(s=>s.id===q.setId&&s.published)&&(('/'+resolved(q,d).image)===name||('/'+resolved(q,d).audio)===name))&&!d.vocabCollections.some(c=>c.published&&('/'+c.cover)===name))return reply(res,404,{error:'Not found'});}const full=path.resolve(root,'.'+name);if(!full.startsWith(root+path.sep)||full.startsWith(store+path.sep)||full.startsWith(path.join(root,'data','reading-batch')+path.sep)||['READING-HOLD.json','READING-BATCH.md'].includes(path.basename(full))||path.relative(root,full).split(path.sep).some(p=>p.startsWith('.'))||full.startsWith(path.join(root,'test')+path.sep)||path.basename(full).startsWith('.')||['server.js','auth-store.js','auth-mail.js','reading-store.js','reading-seed.js','reading-routes.js','reading-rules.js','listening-preview.js'].includes(path.basename(full)))return reply(res,404,{error:'Not found'});fs.readFile(full,(e,data)=>{if(e)return reply(res,404,{error:'Not found'});res.writeHead(200,{'content-type':types[path.extname(full)]||'application/octet-stream','x-content-type-options':'nosniff','referrer-policy':'same-origin','x-frame-options':'DENY','cache-control':'no-cache'});res.end(data)});}
+function serve(req,res,url){let name=decodeURIComponent(url.pathname==='/'?'/index.html':url.pathname);if(name.startsWith('/assets/audio/')||name.startsWith('/assets/images/')){const previewAsset=previewMedia.includes(name.slice(1));if(previewAsset){if(!listeningPreview||(!authorized(req)&&!auth.currentUser(cookies(req).toeic_user)))return reply(res,404,{error:'Not found'});return readPreviewMedia(root,name.slice(1)).then(buf=>{res.writeHead(200,{'content-type':types[path.extname(name)],'x-content-type-options':'nosniff','cache-control':'private, max-age=3600'});res.end(buf);},()=>reply(res,404,{error:'Not found'}));}const d=readLearner();if(!authorized(req)&&!d.questions.some(q=>d.sets.some(s=>s.id===q.setId&&s.published)&&(('/'+resolved(q,d).image)===name||('/'+resolved(q,d).audio)===name))&&!d.vocabCollections.some(c=>c.published&&('/'+c.cover)===name))return reply(res,404,{error:'Not found'});}const full=path.resolve(root,'.'+name);if(!full.startsWith(root+path.sep)||full.startsWith(store+path.sep)||full.startsWith(path.join(root,'data','reading-batch')+path.sep)||['READING-HOLD.json','READING-BATCH.md'].includes(path.basename(full))||path.relative(root,full).split(path.sep).some(p=>p.startsWith('.'))||full.startsWith(path.join(root,'test')+path.sep)||path.basename(full).startsWith('.')||['server.js','auth-store.js','reading-store.js','reading-seed.js','reading-routes.js','reading-rules.js','listening-preview.js'].includes(path.basename(full)))return reply(res,404,{error:'Not found'});fs.readFile(full,(e,data)=>{if(e)return reply(res,404,{error:'Not found'});res.writeHead(200,{'content-type':types[path.extname(full)]||'application/octet-stream','x-content-type-options':'nosniff','referrer-policy':'same-origin','x-frame-options':'DENY','cache-control':'no-cache'});res.end(data)});}
 function validQuestion(q,sets){return q&&Number.isInteger(q.part)&&q.part>=1&&q.part<=7&&typeof q.question==='string'&&q.question.trim().length>0&&Array.isArray(q.options)&&(q.options.length===4||(q.part===2&&q.options.length===3))&&q.options.every(v=>typeof v==='string'&&v.trim())&&Number.isInteger(q.answer)&&q.answer>=0&&q.answer<q.options.length&&sets.some(s=>s.id===q.setId);}
 const safeText=v=>typeof v==='string'?v.trim().slice(0,10000):'';
 const isTyped=s=>['full','mini','part'].includes(s?.kind);
@@ -52,35 +50,10 @@ const server=http.createServer(async(req,res)=>{try{
  const user=auth.currentUser(cookies(req).toeic_user);
  if((url.pathname.startsWith('/api/reading/')||url.pathname.startsWith('/api/admin/reading/'))&&await readingRoute({req,res,url,user,admin:authorized(req),store:readingStore,body,reply}))return;
  if(url.pathname==='/api/auth/me'&&req.method==='GET')return reply(res,200,{user:user?{id:user.id,email:user.email}:null,state:user?auth.readState(user.id):null});
- const codeRoute = /^\/api\/auth\/(register|reset)(\/verify)?$/.exec(url.pathname);
- if (codeRoute && req.method === 'POST') {
-   const [, purpose, verify] = codeRoute;
-   const bucket = 'email-code:' + purpose + ':' + (verify ? 'verify' : 'send');
-   if (limited(bucket + ':' + req.socket.remoteAddress, verify ? 30 : 10)) {
-     return reply(res,429,{error:'Bạn đã thử quá nhiều lần. Hãy thử lại sau 15 phút.'});
-   }
-   const data = await body(req,4096);
-   const email = normalizeEmail(data?.email);
-   if (!email) return reply(res,400,{error:'Email không hợp lệ'});
-   if (verify) {
-     const result = auth.completeEmailCode(email, purpose, data.code, data.password);
-     if (!result) return reply(res,400,{error:'Mã sai hoặc đã hết hiệu lực. Hãy kiểm tra hoặc gửi lại mã.'});
-     if (purpose === 'reset') return reply(res,200,{ok:true});
-     setCookie(res,'toeic_user',auth.createSession(result),7*86400);
-     return reply(res,201,{user:result});
-   }
-   if (!authMail.ready) return reply(res,503,{error:'Máy chủ chưa cấu hình gửi mã qua email.'});
-   const ticket = auth.issueEmailCode(email, purpose);
-   if (ticket) {
-     try {
-       await authMail.sendCode(email, purpose, ticket.code);
-     } catch (error) {
-       ticket.dismiss();
-       console.error('Không gửi được mã email:', error.message);
-       if (purpose === 'register') return reply(res,502,{error:'Chưa gửi được email. Hãy thử lại sau.'});
-     }
-   }
-   return reply(res,202,{ok:true});
+ if(url.pathname==='/api/auth/register'&&req.method==='POST'){
+   if(limited('register:'+req.socket.remoteAddress,5,3600000))return reply(res,429,{error:'Thử lại sau'});
+   const b=await body(req,4096);let account;try{account=auth.register(b.email,b.password)}catch(e){return reply(res,400,{error:e.message.includes('UNIQUE')?'Email đã được sử dụng':e.message})}
+   setCookie(res,'toeic_user',auth.createSession(account),7*86400);return reply(res,201,{user:account});
  }
  if(url.pathname==='/api/auth/login'&&req.method==='POST'){
    if(limited('login:'+req.socket.remoteAddress,12))return reply(res,429,{error:'Thử lại sau 15 phút'});
