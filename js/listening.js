@@ -4,20 +4,32 @@ let selectedListeningBook = "";
 let listeningPart = 0;
 let listeningPlayer = null;
 
+const listeningParts = [
+  ["Mô tả ảnh", "Photographs", "rose"],
+  ["Hỏi đáp", "Question–Response", "indigo"],
+  ["Hội thoại", "Conversations", "teal"],
+  ["Bài nói ngắn", "Short Talks", "amber"]
+];
+const listeningNumber = new Intl.NumberFormat("vi-VN");
+
 function openListeningBook(id) {
   selectedListeningBook = selectedListeningBook === id ? "" : id;
   listeningPart = 0;
   renderView("practice");
+  if (selectedListeningBook) document.getElementById("listeningPartsTitle")?.focus();
+  else document.querySelectorAll(".listening-book").forEach(button => {
+    if (button.dataset.book === id) button.focus();
+  });
 }
 
-function viewListeningLibrary() {
+function listeningBooks() {
   const books = new Map();
   const titles = { intern: "Intern", "economy-v1": "Economy Vol 1",
     "economy-v2": "Economy Vol 2", "economy-v4": "Economy Vol 4",
     "economy-v5": "Economy Vol 5", tomato: "Tomato", "xanh-cam": "Xanh Cam" };
   for (const set of publishedSets.filter(item => item.listeningBook)) {
     const bookId = set.listeningBook === "economy-v1-t01" ? "economy-v1" : set.listeningBook;
-    if (!books.has(bookId)) books.set(bookId, { title: titles[bookId], lessons: [] });
+    if (!books.has(bookId)) books.set(bookId, { title: titles[bookId] || set.title, lessons: [] });
     books.get(bookId).lessons.push(set);
   }
   for (const book of books.values()) book.lessons.sort((a, b) => a.id.localeCompare(b.id));
@@ -32,51 +44,79 @@ function viewListeningLibrary() {
       ([part, target]) => ({ id: set.id, title: set.title, part, target })
     ) });
   }
-  const names = ["", "Mô tả ảnh", "Hỏi đáp", "Hội thoại", "Bài nói ngắn"];
-  let html = '<section class="listening-library"><div class="study-header"><h2>Luyện nghe</h2></div>' +
-    '<div class="skill-switch"><button class="active" aria-current="true">🎧 Nghe · Part 1–4</button>' +
-    '<button onclick="choosePracticeSkill(\'reading\')">▤ Đọc · Part 5–7</button></div>';
+  return books;
+}
+
+function availableListeningCount(lessons) {
+  return lessons.reduce((sum, item) => sum + (item.available === false ? 0 : Number(item.target) || 0), 0);
+}
+
+function viewListeningLibrary() {
+  const books = listeningBooks();
+  const allCount = [...books.values()].reduce((sum, book) => sum + availableListeningCount(book.lessons), 0);
+  let html = '<section class="study-screen listening-library"><header class="study-page-head">' +
+    '<h1>Luyện nghe TOEIC</h1><p>Chọn bộ nghe, Part và bài luyện.</p></header>' +
+    '<nav class="study-tabs" aria-label="Kỹ năng TOEIC"><a href="#practice" aria-current="page">Listening · Part 1–4</a>' +
+    '<a href="reading.html">Reading · Part 5–7</a></nav>' +
+    '<div class="study-hero listening-hero"><div><span class="study-hero-label">TOEIC Listening</span>' +
+    '<h2>Nghe kỹ.<br>Bắt đúng ý.</h2><p>Luyện từng Part với audio và câu hỏi theo bộ đề.</p></div>' +
+    '<div class="study-hero-tile"><div class="listen-wave" aria-hidden="true">' +
+    [18, 34, 24, 48, 61, 33, 49, 29, 19].map(height => '<i style="--wave:' + height + '%"></i>').join("") +
+    '</div>' + (books.size ? '<strong>' + listeningNumber.format(allCount) + '</strong><span>câu có thể luyện</span>'
+      : '<strong>1–4</strong><span>Part Listening</span>') + '</div></div>';
+
   if (session) {
-    html += '<div class="resume-panel panel"><b>Bài đang làm</b><p>Đã trả lời ' +
-      Object.keys(session.answers).length + '/' + session.questions.length +
-      ' câu</p><button class="btn btn-primary btn-sm" onclick="resumeSession()">Tiếp tục →</button></div>';
+    const answered = Object.keys(session.answers).length;
+    const total = session.questions.length;
+    html += '<div class="study-card listening-resume"><div><strong>Bài đang làm</strong><p>Đã trả lời ' +
+      answered + '/' + total + ' câu</p><progress value="' + answered + '" max="' + total + '" aria-label="Câu đã trả lời"></progress></div>' +
+      '<button class="btn btn-primary btn-sm" onclick="resumeSession()">Tiếp tục bài →</button></div>';
   }
+
   if (!books.size) {
-    const message = accountStatus === "loading" ? "Đang tải bộ nghe…" : account ? "Chưa tải được dữ liệu Listening." :
-      '<button class="btn btn-primary btn-sm" onclick="openAccount()">Đăng nhập để luyện nghe</button>';
-    return html + '<p class="muted">' + message + '</p></section>';
+    const message = accountStatus === "loading" ? "Đang tải bộ nghe…" : accountStatus === "error" || account
+      ? "Chưa tải được bộ nghe." : '<button class="btn btn-primary btn-sm" onclick="openAccount()">Đăng nhập để luyện nghe</button>';
+    return html + '<div class="study-card study-empty">' + message + '</div></section>';
   }
-  html += '<h3>Bộ nghe</h3><div class="part-grid">' + [...books].map(([id, book]) => {
-    const ready = book.lessons.filter(lesson => lesson.available !== false);
-    const total = ready.reduce((sum, lesson) => sum + lesson.target, 0);
-    const pending = book.lessons.length - ready.length;
-    return '<button class="part-card listening-book" aria-expanded="' + (selectedListeningBook === id) +
-      '" data-book="' + esc(id) + '" onclick="openListeningBook(this.dataset.book)"><strong>' + esc(book.title) +
-      '</strong><span class="part-count">' + total + ' câu</span>' +
-      (pending ? '<span class="muted">' + pending + ' bài thiếu dữ liệu nghe</span>' : '') + '</button>';
-  }).join('') + '</div>';
+
+  const tones = ["rose", "indigo", "teal", "amber"];
+  html += '<div class="study-section-head"><div><h2>Bộ nghe</h2><p>' + listeningNumber.format(books.size) +
+    ' bộ trong thư viện</p></div></div><div class="part-grid listening-books">' + [...books].map(([id, book], index) => {
+    const pending = book.lessons.filter(lesson => lesson.available === false).length;
+    return '<button type="button" class="study-card listening-book tone-' + tones[index % tones.length] +
+      '" aria-expanded="' + (selectedListeningBook === id) + '" data-book="' + esc(id) +
+      '" onclick="openListeningBook(this.dataset.book)"><span class="study-icon" aria-hidden="true">♫</span><strong>' +
+      esc(book.title) + '</strong><span class="listen-card-foot"><span>' + listeningNumber.format(availableListeningCount(book.lessons)) +
+      ' câu</span><span aria-hidden="true">→</span></span>' +
+      (pending ? '<small>' + pending + ' bài thiếu dữ liệu nghe</small>' : '') + '</button>';
+  }).join("") + '</div>';
+
   const book = books.get(selectedListeningBook);
   if (!book) return html + '</section>';
-  html += '<h3>Chọn Part</h3><div class="part-grid listening-parts">' + names.slice(1).map((name, index) => {
+  html += '<div class="study-section-head"><div><h2 tabindex="-1" id="listeningPartsTitle">Chọn Part</h2><p>' +
+    esc(book.title) + '</p></div></div><div class="part-grid listening-parts">' + listeningParts.map(([vi, en, color], index) => {
     const part = index + 1;
     const lessons = book.lessons.filter(set => set.part === part);
-    const count = lessons.filter(set => set.available !== false).reduce((sum, set) => sum + set.target, 0);
-    return '<button class="part-card listening-part" ' + (lessons.length ?
-      'aria-pressed="' + (listeningPart === part) + '" onclick="choosePracticePart(' + part + ')"' : 'disabled') +
-      '><span class="badge">Part ' + part + '</span><strong>' + name + '</strong><span class="' +
-      (count ? 'part-count">' + count + ' câu' : 'muted">' + (lessons.length ? 'Thiếu dữ liệu nghe' : 'Chưa có bài')) + '</span></button>';
-  }).join('') + '</div>';
-  if (listeningPart) {
-    const lessons = book.lessons.filter(set => set.part === listeningPart);
-    html += '<h3>Bài luyện · Part ' + listeningPart + '</h3><div class="part-grid listening-lessons">' +
-      lessons.map(set => '<article class="part-card"><h4>' + esc(set.title) + '</h4><p class="part-count">' +
-        set.target + ' câu</p>' + (set.available === false ?
-        '<p class="muted">Thiếu audio hoặc hình</p>' : '<div class="part-actions">' +
+    const count = availableListeningCount(lessons);
+    const label = count ? listeningNumber.format(count) + ' câu' : lessons.length ? 'Thiếu dữ liệu nghe' : 'Chưa có bài';
+    return '<button type="button" class="study-card listening-part tone-' + color + '" ' +
+      (lessons.length ? 'aria-pressed="' + (listeningPart === part) + '" onclick="choosePracticePart(' + part + ')"' : 'disabled') +
+      '><span class="study-icon">Part ' + part + '</span><strong>' + vi + '</strong><small>' + en +
+      '</small><span class="listen-card-foot"><span>' + label + '</span>' +
+      (lessons.length ? '<span aria-hidden="true">→</span>' : '') + '</span></button>';
+  }).join("") + '</div>';
+
+  const lessons = book.lessons.filter(set => set.part === listeningPart);
+  if (lessons.length) {
+    html += '<div class="study-section-head"><div><h2 tabindex="-1" id="listeningLessonsTitle">Bài luyện · Part ' + listeningPart +
+      '</h2><p>' + esc(book.title) + '</p></div></div><div class="listening-lessons">' +
+      lessons.map(set => '<article class="study-card listening-lesson"><div><h3>' + esc(set.title) + '</h3><p>' +
+        listeningNumber.format(set.target) + ' câu</p></div>' + (set.available === false ?
+        '<span class="listening-unavailable">Thiếu audio hoặc hình</span>' : '<div class="part-actions">' +
         '<button class="btn btn-primary btn-sm" data-listening-set="' + esc(set.id) +
         '" onclick="startSession(\'practice\',' + set.part + ',this.dataset.listeningSet)">Luyện tập</button>' +
         '<button class="btn btn-ghost btn-sm" data-listening-set="' + esc(set.id) +
-        '" onclick="startSession(\'exam\',' + set.part + ',this.dataset.listeningSet)">Chế độ thi</button>' +
-        '</div>') + '</article>').join('') + '</div>';
+        '" onclick="startSession(\'exam\',' + set.part + ',this.dataset.listeningSet)">Chế độ thi</button></div>') + '</article>').join('') + '</div>';
   }
   return html + '</section>';
 }
@@ -211,7 +251,8 @@ function renderListeningSession(view, question) {
     const alt = question.part === 1 ? "Ảnh câu hỏi Part 1" : "Biểu đồ hoặc hình của đoạn nghe";
     html += '<img class="question-image" src="' + esc(question.image) + '" alt="' + alt + '">';
   }
-  html += session.questions.slice(first, last + 1).map((item, i) => viewListeningQuestion(item, first + i)).join("");
+  html += '<div class="listening-question-grid' + (grouped ? ' is-grouped' : '') + '">' +
+    session.questions.slice(first, last + 1).map((item, i) => viewListeningQuestion(item, first + i)).join("") + '</div>';
   const transcript = session.kind === "practice" && grouped &&
     session.questions.slice(first, last + 1).find(item => item.transcript)?.transcript;
   if (transcript) html += '<details class="panel"><summary>Transcript</summary><p>' + esc(transcript) + '</p></details>';

@@ -358,6 +358,7 @@ function choosePracticePart(part) {
   if (part === 1 && selectedListeningBook === "intern") return;
   listeningPart = part;
   renderView("practice");
+  document.getElementById("listeningLessonsTitle")?.focus();
 }
 function viewPracticeMenu() { return viewListeningLibrary(); }
 
@@ -639,14 +640,7 @@ function addRoad() {
 }
 
 // ---------- Thống kê (A12) ----------
-function viewStats() {
-
-  let html = "<h2>Thống kê tiến độ</h2>";
-  html += '<div class="panel"><h3>Tỉ lệ đúng qua các lần làm bài</h3>' +
-    (state.attempts.length ? state.attempts.map(a => "<p>" + esc(a.date) + " — " + esc(a.kind) + ": " + a.correct + "/" + a.total + " đúng, " + a.score + "%" + "</p><div class='bar'><i style='width:" + Math.round(a.correct / a.total * 100) + "%'></i></div>").join("") : "<p>Chưa có lần thi nào.</p>") + "</div>";
-  html += '<div class="panel"><h3>Tổng quan</h3><p>Câu đã làm: <b>' + state.questionsDone + '</b> · Từ đã học: <b>' + allVocab().length + '</b> · Câu sai đang ôn: <b>' + state.errors.length + '</b> · Bài lý thuyết đã học: <b>' + Object.keys(state.theoryDone).length + '/21</b></p></div>';
-  return html;
-}
+function viewStats() { return viewProgressDashboard(); }
 
 // ---------- Cài đặt (A14) ----------
 function viewSettings() {
