@@ -3,17 +3,23 @@
 const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
+const {assetRequest, publicFile} = require("./http-security");
 
 function createTrialCatalog({root, readingStore, readListening, resolveQuestion, previewMedia, readPreviewMedia}) {
   const cached = new Map();
   const preview = new Set(previewMedia);
   const assetPath = asset => {
-    if(typeof asset!=="string"||!/^assets\/(audio|images)\/[^/\\]+$/.test(asset))return null;
-    const file=path.resolve(root,asset);
-    return file.startsWith(path.join(root,"assets")+path.sep)?file:null;
+    if(typeof asset!=="string")return null;
+    try {return assetRequest("/"+encodeURI(asset))?.media ? path.join(root,asset) : null;}
+    catch {return null;}
   };
-  const exists = asset => Boolean(assetPath(asset)&&(preview.has(asset)||
-    fs.statSync(assetPath(asset),{throwIfNoEntry:false})?.isFile()));
+  const exists = asset => {
+    const file=assetPath(asset);
+    if(!file)return false;
+    if(preview.has(asset))return true;
+    try {return fs.realpathSync(file)===file&&fs.statSync(file).isFile();}
+    catch {return false;}
+  };
   function listening(part) {
     const library=readListening();
     for (const set of library.sets) {
@@ -59,9 +65,11 @@ function createTrialCatalog({root, readingStore, readListening, resolveQuestion,
     const asset=get(part).groups[index]?.[kind];
     const file=assetPath(asset);
     if(!file)return null;
-    const bytes=await (preview.has(asset)?readPreviewMedia(root,asset):fs.promises.readFile(file)).catch(()=>null);
+    let bytes;
+    if(preview.has(asset))bytes=await readPreviewMedia(root,asset).catch(()=>null);
+    else if(await publicFile(root,asset))bytes=await fs.promises.readFile(file).catch(()=>null);
     return bytes?{bytes,ext:path.extname(file).toLowerCase()}:null;
   }
-  return {get, publicBundle, media};
+  return {get, publicBundle, media, invalidate:()=>cached.clear()};
 }
 module.exports={createTrialCatalog};

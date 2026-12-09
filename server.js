@@ -3,15 +3,23 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const {pipeline} = require('node:stream/promises');
+const security = require('./http-security');
 const rules=require('./js/exam-rules');
 const vocabRules=require('./js/vocab-rules');
 const {loadPreview,withPreview,assets:previewMedia,readPreviewMedia}=require('./listening-preview');
-const root = __dirname;
+const root = fs.realpathSync(__dirname);
 const store = path.join(root, 'storage');
 const media = path.join(root, 'assets');
 const db = path.join(store, 'content.json');
 const port = Number(process.env.PORT || 3002);
 const password = process.env.ADMIN_PASSWORD;
+const secureCookies = process.env.COOKIE_SECURE === '1';
+const publicOrigin = process.env.PUBLIC_ORIGIN ? new URL(process.env.PUBLIC_ORIGIN).origin : null;
+if (process.env.NODE_ENV === 'production' && !secureCookies) {
+  console.error('Set COOKIE_SECURE=1 when running in production behind HTTPS.');
+  process.exit(1);
+}
 if (!password || password.length < 12) { console.error('Set ADMIN_PASSWORD (at least 12 characters) before starting.'); process.exit(1); }
 fs.mkdirSync(store,{recursive:true});
 const auth = require('./auth-store');
@@ -19,22 +27,57 @@ const readingStore=require('./reading-store').createStore(path.join(store,'readi
 const readingRoute=require('./reading-routes');
 for (const dir of ['audio','images']) fs.mkdirSync(path.join(media,dir),{recursive:true});
 if (!fs.existsSync(db)) fs.writeFileSync(db, JSON.stringify({sets:[],questions:[]},null,2));
-const secret=crypto.randomBytes(32);
-const attempts=new Map();
-function limited(key, max=8, span=15*60*1000){const now=Date.now(), a=attempts.get(key)||[];const active=a.filter(t=>now-t<span);active.push(now);attempts.set(key,active);return active.length>max;}
+const limited=security.createLimiter();
+const adminSessions=security.createAdminSessions();
+const previewPaths=new Set(previewMedia);
 function cookies(req){return Object.fromEntries((req.headers.cookie||'').split(';').map(x=>x.trim().split('=').slice(0,2)).filter(x=>x.length===2));}
-function setCookie(res,key,value,maxAge){res.setHeader('Set-Cookie',key+'='+value+'; Path=/; HttpOnly; SameSite=Strict; Max-Age='+maxAge+(process.env.COOKIE_SECURE==='1'?'; Secure':''));}
-function sameOrigin(req){const origin=req.headers.origin;if(!origin)return true;try{return new URL(origin).host===req.headers.host;}catch{return false;}}
+function setCookie(res,key,value,maxAge){res.setHeader('Set-Cookie',key+'='+value+'; Path=/; HttpOnly; SameSite=Strict; Max-Age='+maxAge+(secureCookies?'; Secure':''));}
+function authorized(req){return adminSessions.has(cookies(req).toeic_admin);}
 const read=()=>{const d=JSON.parse(fs.readFileSync(db,'utf8'));d.vocabCollections ||= [];d.vocabWords ||= [];d.groups ||= [];return d;};
 const listeningPreview=loadPreview(root);
 const readLearner=()=>withPreview(read(),listeningPreview);
-function write(data){const tmp=db+'.tmp';fs.writeFileSync(tmp,JSON.stringify(data,null,2));fs.renameSync(tmp,db);}
-function reply(res,code,value){res.writeHead(code,{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'same-origin','x-frame-options':'DENY'});res.end(JSON.stringify(value));}
-function body(req,limit=22*1024*1024){return new Promise((resolve,reject)=>{let chunks=[],n=0;req.on('data',c=>{n+=c.length;if(n>limit){reject(Error('Request too large'));req.destroy();}else chunks.push(c)});req.on('end',()=>{try{resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')))}catch{reject(Error('Invalid JSON'))}});req.on('error',reject)});}
-function token(){const exp=Date.now()+8*3600000;const sig=crypto.createHmac('sha256',secret).update(String(exp)).digest('hex');return `${exp}.${sig}`;}
-function authorized(req){const raw=cookies(req).toeic_admin||'';const [exp,sig]=raw.split('.');if(!exp||!sig||Number(exp)<Date.now())return false;const expected=crypto.createHmac('sha256',secret).update(exp).digest('hex');return sig.length===expected.length&&crypto.timingSafeEqual(Buffer.from(sig),Buffer.from(expected));}
+function write(data){
+  const tmp=db+'.tmp';
+  fs.writeFileSync(tmp,JSON.stringify(data,null,2));
+  fs.renameSync(tmp,db);
+  trialCatalog.invalidate();
+}
+function reply(res,code,value){res.writeHead(code,{'content-type':'application/json; charset=utf-8','cache-control':'no-store'});res.end(JSON.stringify(value));}
+function body(req,limit=22*1024*1024){return security.readJson(req,limit);}
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.mp3':'audio/mpeg','.ogg':'audio/ogg','.wav':'audio/wav','.json':'application/json; charset=utf-8'};
-function serve(req,res,url){let name=decodeURIComponent(url.pathname==='/'?'/index.html':url.pathname);if(name.startsWith('/assets/audio/')||name.startsWith('/assets/images/')){const previewAsset=previewMedia.includes(name.slice(1));if(previewAsset){if(!listeningPreview||(!authorized(req)&&!auth.currentUser(cookies(req).toeic_user)))return reply(res,404,{error:'Not found'});return readPreviewMedia(root,name.slice(1)).then(buf=>{res.writeHead(200,{'content-type':types[path.extname(name)],'x-content-type-options':'nosniff','cache-control':'private, max-age=3600'});res.end(buf);},()=>reply(res,404,{error:'Not found'}));}const d=readLearner();if(!authorized(req)&&!d.questions.some(q=>d.sets.some(s=>s.id===q.setId&&s.published)&&(('/'+resolved(q,d).image)===name||('/'+resolved(q,d).audio)===name))&&!d.vocabCollections.some(c=>c.published&&('/'+c.cover)===name))return reply(res,404,{error:'Not found'});}const full=path.resolve(root,'.'+name);if(!full.startsWith(root+path.sep)||full.startsWith(store+path.sep)||full.startsWith(path.join(root,'data','reading-batch')+path.sep)||['READING-HOLD.json','READING-BATCH.md'].includes(path.basename(full))||path.relative(root,full).split(path.sep).some(p=>p.startsWith('.'))||full.startsWith(path.join(root,'test')+path.sep)||path.basename(full).startsWith('.')||['server.js','auth-store.js','reading-store.js','reading-seed.js','reading-routes.js','reading-rules.js','listening-preview.js','trial-catalog.js'].includes(path.basename(full)))return reply(res,404,{error:'Not found'});fs.readFile(full,(e,data)=>{if(e)return reply(res,404,{error:'Not found'});res.writeHead(200,{'content-type':types[path.extname(full)]||'application/octet-stream','x-content-type-options':'nosniff','referrer-policy':'same-origin','x-frame-options':'DENY','cache-control':'no-cache'});res.end(data)});}
+async function serve(req,res,url){
+  if (req.method!=='GET'&&req.method!=='HEAD') return reply(res,405,{error:'Phương thức không được hỗ trợ'});
+  let item;
+  try { item=security.assetRequest(url.pathname); } catch { return reply(res,400,{error:'Đường dẫn không hợp lệ'}); }
+  if(!item)return reply(res,404,{error:'Không tìm thấy tệp'});
+  const {name,media:isMedia}=item;
+  const headers={'content-type':types[path.extname(name).toLowerCase()],'cache-control':isMedia?'private, no-store':'no-cache'};
+  if(isMedia){
+    const admin=authorized(req);
+    if(!admin&&!auth.currentUser(cookies(req).toeic_user))return reply(res,404,{error:'Không tìm thấy tệp'});
+    if(previewPaths.has(name)){
+      const bytes=await readPreviewMedia(root,name).catch(()=>null);
+      if(!bytes)return reply(res,404,{error:'Không tìm thấy tệp'});
+      res.writeHead(200,headers);
+      return res.end(req.method==='HEAD'?undefined:bytes);
+    }
+    if(!admin){
+      const d=read();
+      const published=new Set(d.sets.filter(set=>set.published).map(set=>set.id));
+      const inUse=d.questions.some(question=>{
+        if(!published.has(question.setId))return false;
+        const q=resolved(question,d);
+        return q.image===name||q.audio===name;
+      })||d.vocabCollections.some(collection=>collection.published&&collection.cover===name);
+      if(!inUse)return reply(res,404,{error:'Không tìm thấy tệp'});
+    }
+  }
+  const file=await security.publicFile(root,name);
+  if(!file)return reply(res,404,{error:'Không tìm thấy tệp'});
+  res.writeHead(200,headers);
+  if(req.method==='HEAD')return res.end();
+  await pipeline(fs.createReadStream(file),res);
+}
 function validQuestion(q,sets){return q&&Number.isInteger(q.part)&&q.part>=1&&q.part<=7&&typeof q.question==='string'&&q.question.trim().length>0&&Array.isArray(q.options)&&(q.options.length===4||(q.part===2&&q.options.length===3))&&q.options.every(v=>typeof v==='string'&&v.trim())&&Number.isInteger(q.answer)&&q.answer>=0&&q.answer<q.options.length&&sets.some(s=>s.id===q.setId);}
 const safeText=v=>typeof v==='string'?v.trim().slice(0,10000):'';
 const isTyped=s=>['full','mini','part'].includes(s?.kind);
@@ -47,11 +90,13 @@ function questionFields(q){return {part:q.part,question:safeText(q.question),opt
 const trialCatalog=require('./trial-catalog').createTrialCatalog({
   root, readingStore, readListening:readLearner, resolveQuestion:resolved, previewMedia, readPreviewMedia
 });
-const server=http.createServer(async(req,res)=>{try{
+const server=http.createServer({headersTimeout:15_000,requestTimeout:30_000,maxHeaderSize:16_384},async(req,res)=>{try{
+ security.setSecurityHeaders(res,secureCookies);
  const url=new URL(req.url,'http://localhost');
- if(req.method!=='GET'&&!sameOrigin(req))return reply(res,403,{error:'Origin không hợp lệ'});
+ if(!['GET','HEAD'].includes(req.method)&&!security.sameOrigin(req,secureCookies,publicOrigin))return reply(res,403,{error:'Yêu cầu khác nguồn bị từ chối'});
  const trialPart=/^\/api\/trial\/([1-7])$/.exec(url.pathname);
  if(trialPart&&(req.method==='GET'||req.method==='POST')){
+   if(limited('trial:'+req.socket.remoteAddress,90,300_000))return reply(res,429,{error:'Hãy thử lại sau vài phút'});
    const part=Number(trialPart[1]), bundle=trialCatalog.get(part);
    if(!bundle.groups.length)return reply(res,404,{error:'Chưa có bài thử khả dụng cho Part này.'});
    if(req.method==='GET')return reply(res,200,trialCatalog.publicBundle(part,bundle));
@@ -67,9 +112,10 @@ const server=http.createServer(async(req,res)=>{try{
  }
  const trialMedia=/^\/api\/trial\/media\/([1-4])\/([0-4])\/(audio|image)$/.exec(url.pathname);
  if(trialMedia&&req.method==='GET'){
+   if(limited('trial-media:'+req.socket.remoteAddress,120,300_000))return reply(res,429,{error:'Hãy thử lại sau vài phút'});
    const media=await trialCatalog.media(Number(trialMedia[1]),Number(trialMedia[2]),trialMedia[3]);
    if(!media)return reply(res,404,{error:'Chưa có học liệu cho bài thử.'});
-   res.writeHead(200,{'content-type':types[media.ext]||'application/octet-stream','x-content-type-options':'nosniff','cache-control':'private, max-age=600'});
+   res.writeHead(200,{'content-type':types[media.ext]||'application/octet-stream','x-content-type-options':'nosniff','cache-control':'private, no-store'});
    return res.end(media.bytes);
  }
  const user=auth.currentUser(cookies(req).toeic_user);
@@ -77,14 +123,16 @@ const server=http.createServer(async(req,res)=>{try{
  if(url.pathname==='/api/auth/me'&&req.method==='GET')return reply(res,200,{user:user?{id:user.id,email:user.email}:null,state:user?auth.readState(user.id):null});
  if(url.pathname==='/api/auth/register'&&req.method==='POST'){
    if(limited('register:'+req.socket.remoteAddress,5,3600000))return reply(res,429,{error:'Thử lại sau'});
-   const b=await body(req,4096);let account;try{account=auth.register(b.email,b.password)}catch(e){return reply(res,400,{error:e.message.includes('UNIQUE')?'Email đã được sử dụng':e.message})}
-   setCookie(res,'toeic_user',auth.createSession(account),7*86400);return reply(res,201,{user:account});
+   const b=await body(req,4096);const account=auth.register(b.email,b.password);
+   auth.logout(cookies(req).toeic_user);
+  setCookie(res,'toeic_user',auth.createSession(account),7*86400);return reply(res,201,{user:account});
  }
  if(url.pathname==='/api/auth/login'&&req.method==='POST'){
    if(limited('login:'+req.socket.remoteAddress,12))return reply(res,429,{error:'Thử lại sau 15 phút'});
    const b=await body(req,4096);const account=auth.login(b.email,b.password);
    if(!account)return reply(res,401,{error:'Email hoặc mật khẩu không đúng'});
-   setCookie(res,'toeic_user',auth.createSession(account),7*86400);return reply(res,200,{user:account,state:auth.readState(account.id)});
+   auth.logout(cookies(req).toeic_user);
+  setCookie(res,'toeic_user',auth.createSession(account),7*86400);return reply(res,200,{user:account,state:auth.readState(account.id)});
  }
  if(url.pathname==='/api/auth/logout'&&req.method==='POST'){auth.logout(cookies(req).toeic_user);setCookie(res,'toeic_user','',0);return reply(res,200,{ok:true});}
  if(url.pathname==='/api/user/state'&&req.method==='PUT'){
@@ -104,16 +152,29 @@ const server=http.createServer(async(req,res)=>{try{
  if(url.pathname==='/api/content'&&req.method==='GET'){if(!user)return reply(res,401,{error:'Cần đăng nhập'});const d=readLearner();return reply(res,200,{sets:d.sets.filter(s=>s.published),questions:d.questions.filter(q=>d.sets.some(s=>s.id===q.setId&&s.published)).map(q=>resolved(q,d)).map(({answer,explanation,transcript,...q})=>q),vocabCollections:d.vocabCollections.filter(c=>c.published),vocabWords:d.vocabWords.filter(w=>d.vocabCollections.some(c=>c.id===w.collectionId&&c.published))});}
  if(url.pathname==='/api/grade'&&req.method==='POST'){if(!user)return reply(res,401,{error:'Cần đăng nhập'});
    if(limited('grade:'+req.socket.remoteAddress,60,3600000))return reply(res,429,{error:'Vượt giới hạn chấm bài'});
-   const b=await body(req,48*1024);if(!Array.isArray(b.ids)||b.ids.length>200||new Set(b.ids).size!==b.ids.length)return reply(res,400,{error:'Danh sách câu không hợp lệ'});
-   const d=readLearner();const result=b.ids.map(id=>{const q=d.questions.find(q=>q.id===id&&d.sets.some(s=>s.id===q.setId&&s.published));return q?{id,answer:q.answer,explanation:q.explanation,transcript:resolved(q,d).transcript}:null});if(result.some(x=>!x))return reply(res,400,{error:'Câu hỏi chưa được xuất bản'});return reply(res,200,{result});
+   const b=await body(req,48*1024);
+   if(!Array.isArray(b.ids)||b.ids.length===0||b.ids.length>200||
+       !b.ids.every(id=>(Number.isSafeInteger(id)&&id>0)||(typeof id==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(id)))||
+       new Set(b.ids).size!==b.ids.length){
+     return reply(res,400,{error:'Danh sách câu không hợp lệ'});
+   }
+   const d=readLearner();
+   const available=new Set(d.sets.filter(set=>set.published&&set.available!==false).map(set=>set.id));
+   const requested=new Set(b.ids);
+   const questions=new Map(d.questions.filter(q=>requested.has(q.id)&&available.has(q.setId)).map(q=>[q.id,q]));
+   if(questions.size!==requested.size)return reply(res,400,{error:'Có câu chưa được xuất bản hoặc chưa đủ học liệu'});
+   return reply(res,200,{result:b.ids.map(id=>{
+     const q=questions.get(id);
+     return {id,answer:q.answer,explanation:q.explanation,transcript:resolved(q,d).transcript};
+   })});
  }
 
- if(url.pathname==='/api/admin/login'&&req.method==='POST'){if(limited('admin:'+req.socket.remoteAddress,8))return reply(res,429,{error:'Thử lại sau 15 phút'});const b=await body(req,1024);const a=Buffer.from(String(b.password||'')),c=Buffer.from(password);if(a.length===c.length&&crypto.timingSafeEqual(a,c)){setCookie(res,'toeic_admin',token(),8*3600);return reply(res,200,{ok:true});}return reply(res,401,{error:'Sai mật khẩu'});}
- if(url.pathname==='/api/admin/logout'&&req.method==='POST'){setCookie(res,'toeic_admin','',0);return reply(res,200,{ok:true});}
- if(!url.pathname.startsWith('/api/'))return serve(req,res,url);
+ if(url.pathname==='/api/admin/login'&&req.method==='POST'){if(limited('admin:'+req.socket.remoteAddress,8))return reply(res,429,{error:'Thử lại sau 15 phút'});const b=await body(req,1024);const digest=value=>crypto.createHash('sha256').update(value).digest();if(typeof b.password==='string'&&crypto.timingSafeEqual(digest(b.password),digest(password))){adminSessions.revoke(cookies(req).toeic_admin);setCookie(res,'toeic_admin',adminSessions.create(),8*3600);return reply(res,200,{ok:true});}return reply(res,401,{error:'Sai mật khẩu'});}
+ if(url.pathname==='/api/admin/logout'&&req.method==='POST'){adminSessions.revoke(cookies(req).toeic_admin);setCookie(res,'toeic_admin','',0);return reply(res,200,{ok:true});}
+ if(!url.pathname.startsWith('/api/'))return await serve(req,res,url);
  if(!url.pathname.startsWith('/api/admin/')||!authorized(req))return reply(res,401,{error:'Cần đăng nhập quản trị'});
  if(url.pathname==='/api/admin/users'&&req.method==='GET'){const p=Number(url.searchParams.get('page')||1);const status=url.searchParams.get('status')||'all';if(!Number.isInteger(p)||p<1||p>1000000||!['all','active','locked'].includes(status))return reply(res,400,{error:'Bộ lọc không hợp lệ'});return reply(res,200,auth.listUsers(url.searchParams.get('q'),status,p));}
- if(url.pathname==='/api/admin/users'&&req.method==='POST'){const b=await body(req,4096);try{return reply(res,201,auth.register(b.email,b.password));}catch(e){return reply(res,400,{error:e.message.includes('UNIQUE')?'Email đã được sử dụng':e.message});}}
+ if(url.pathname==='/api/admin/users'&&req.method==='POST'){const b=await body(req,4096);return reply(res,201,auth.register(b.email,b.password));}
  const userMatch=url.pathname.match(/^\/api\/admin\/users\/([a-f0-9-]+)$/);
  if(userMatch&&req.method==='GET'){const item=auth.getUser(userMatch[1]);return item?reply(res,200,item):reply(res,404,{error:'Không thấy tài khoản'});}
  if(userMatch&&req.method==='PATCH'){const b=await body(req,1024);if(typeof b.locked!=='boolean')return reply(res,400,{error:'Trạng thái không hợp lệ'});const item=auth.setLocked(userMatch[1],b.locked);return item?reply(res,200,item):reply(res,404,{error:'Không thấy tài khoản'});}
@@ -186,8 +247,13 @@ const server=http.createServer(async(req,res)=>{try{
  if(match&&['PATCH','DELETE'].includes(req.method)){const b=req.method==='PATCH'?await body(req,128*1024):null;d=read();const g=d.groups.find(g=>g.id===match[1]);if(!g)return reply(res,404,{error:'Không thấy nhóm'});if(!checkDraft(g,d))return reply(res,409,{error:'Ẩn đề trước khi sửa nhóm'});if(req.method==='DELETE'){if(d.questions.some(q=>q.groupId===g.id))return reply(res,409,{error:'Chuyển câu hỏi khỏi nhóm trước khi xóa'});d.groups=d.groups.filter(x=>x.id!==g.id);write(d);return reply(res,200,{ok:true});}for(const k of ['title','audio','image','passage','transcript'])if(typeof b[k]==='string')g[k]=safeText(b[k]);if(!g.title)return reply(res,400,{error:'Cần tên nhóm'});write(d);return reply(res,200,g);}
  if(url.pathname==='/api/admin/media'&&req.method==='GET'){const items=[];for(const kind of ['images','audio'])for(const entry of fs.readdirSync(path.join(media,kind),{withFileTypes:true})){if(entry.isFile()&&/^[a-zA-Z0-9_.-]+$/.test(entry.name)&&types[path.extname(entry.name).toLowerCase()]){const relative='assets/'+kind+'/'+entry.name;const used=d.questions.filter(q=>q.image===relative||q.audio===relative).length+d.vocabCollections.filter(c=>c.cover===relative).length+d.groups.filter(g=>g.image===relative||g.audio===relative).length;items.push({path:relative,kind,used,bytes:fs.statSync(path.join(root,relative)).size});}}return reply(res,200,{items});}
  if(url.pathname==='/api/admin/sets/duplicate'&&req.method==='POST'){const b=await body(req,4096);d=read();const original=d.sets.find(s=>s.id===b.id);if(!original)return reply(res,404,{error:'Không thấy bộ đề'});const copy={...original,id:crypto.randomUUID(),title:(safeText(b.title)||original.title+' (bản sao)').slice(0,120),published:false,createdAt:new Date().toISOString()};const source=d.questions.filter(q=>q.setId===original.id);const groupMap=new Map();for(const g of d.groups.filter(g=>g.setId===original.id)){const id=crypto.randomUUID();groupMap.set(g.id,id);d.groups.push({...g,id,setId:copy.id});}d.sets.push(copy);for(const q of source)d.questions.push({...q,id:nextQuestionId(d),setId:copy.id,groupId:groupMap.get(q.groupId)||''});write(d);return reply(res,201,copy);}
- if(url.pathname==='/api/admin/upload'&&req.method==='POST'){const b=await body(req);const ext=path.extname(String(b.name||'')).toLowerCase();const isImg=['.jpg','.jpeg','.png','.webp'].includes(ext),isAudio=['.mp3','.ogg','.wav'].includes(ext);if(!isImg&&!isAudio)return reply(res,400,{error:'Chỉ nhận jpg/png/webp/mp3/ogg/wav'});const bytes=Buffer.from(String(b.base64||''),'base64');const magic=bytes.subarray(0,16);const imageOk=ext==='.png'?magic.subarray(0,8).equals(Buffer.from('89504e470d0a1a0a','hex')):ext==='.jpg'||ext==='.jpeg'?magic.subarray(0,3).equals(Buffer.from('ffd8ff','hex')):ext==='.webp'?magic.toString('ascii',0,4)==='RIFF'&&magic.toString('ascii',8,12)==='WEBP':true;const audioOk=ext==='.mp3'?magic.toString('ascii',0,3)==='ID3'||(magic[0]===255&&(magic[1]&224)===224):ext==='.wav'?magic.toString('ascii',0,4)==='RIFF'&&magic.toString('ascii',8,12)==='WAVE':ext==='.ogg'?magic.toString('ascii',0,4)==='OggS':true;if(!bytes.length||!imageOk||!audioOk||bytes.length>15*1024*1024)return reply(res,400,{error:'File tối đa 15 MB'});const kind=isImg?'images':'audio';const filename=crypto.randomUUID()+ext;const relative=`assets/${kind}/${filename}`;fs.writeFileSync(path.join(root,relative),bytes,{flag:'wx'});return reply(res,201,{path:relative});}
+ if(url.pathname==='/api/admin/upload'&&req.method==='POST'){const b=await body(req);if(typeof b.name!=='string'||b.name.length>255||typeof b.base64!=='string'||!b.base64.length)return reply(res,400,{error:'Cần tên và dữ liệu file hợp lệ'});const encoded=b.base64;const end=encoded.endsWith('==')?encoded.length-2:encoded.endsWith('=')?encoded.length-1:encoded.length;if(encoded.length%4!==0||/[^A-Za-z0-9+/]/.test(encoded.slice(0,end)))return reply(res,400,{error:'Dữ liệu file không hợp lệ'});const ext=path.extname(b.name).toLowerCase();const isImg=['.jpg','.jpeg','.png','.webp'].includes(ext),isAudio=['.mp3','.ogg','.wav'].includes(ext);if(!isImg&&!isAudio)return reply(res,400,{error:'Chỉ nhận jpg/png/webp/mp3/ogg/wav'});const bytes=Buffer.from(encoded,'base64');const magic=bytes.subarray(0,16);const imageOk=ext==='.png'?magic.subarray(0,8).equals(Buffer.from('89504e470d0a1a0a','hex')):ext==='.jpg'||ext==='.jpeg'?magic.subarray(0,3).equals(Buffer.from('ffd8ff','hex')):ext==='.webp'?magic.toString('ascii',0,4)==='RIFF'&&magic.toString('ascii',8,12)==='WEBP':true;const audioOk=ext==='.mp3'?magic.toString('ascii',0,3)==='ID3'||(magic[0]===255&&(magic[1]&224)===224):ext==='.wav'?magic.toString('ascii',0,4)==='RIFF'&&magic.toString('ascii',8,12)==='WAVE':ext==='.ogg'?magic.toString('ascii',0,4)==='OggS':true;if(bytes.length>15*1024*1024)return reply(res,413,{error:'File tối đa 15 MB'});if(!bytes.length||!imageOk||!audioOk)return reply(res,400,{error:'Nội dung file không khớp định dạng'});const kind=isImg?'images':'audio';const filename=crypto.randomUUID()+ext;const relative=`assets/${kind}/${filename}`;fs.writeFileSync(path.join(root,relative),bytes,{flag:'wx'});return reply(res,201,{path:relative});}
  return reply(res,404,{error:'Không thấy API'});
- }catch(e){if(!res.headersSent)reply(res,400,{error:e.message||'Có lỗi xảy ra'});}});
+ }catch(error){
+  if(res.headersSent){if(!res.writableEnded)res.destroy();return;}
+  if(Number.isInteger(error.status)&&error.status>=400&&error.status<500)return reply(res,error.status,{error:error.message});
+  console.error('Request failed:',error.code||error.name);
+  reply(res,500,{error:'Máy chủ chưa xử lý được yêu cầu'});
+ }});
 server.listen(port,'127.0.0.1',()=>console.log(`MinhtuanHanToeic: http://localhost:${port} | Admin: http://localhost:${port}/admin.html`));
 

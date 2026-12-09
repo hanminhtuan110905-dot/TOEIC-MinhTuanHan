@@ -25,6 +25,10 @@ async function readingRoute({req,res,url,user,admin,store,body,reply}){
    if(a){if(!a[2]&&m==='GET')return send(store.get(user.id,a[1]));if(!a[2]&&m==='PATCH')return send(store.update(user.id,a[1],await body(req,8192)));if(m==='POST'&&a[2])return send(store.finish(user.id,a[1],a[2]==='/abandon'));}
   }
   return send({error:'Không thấy API Reading'},404);
- }catch(e){return send({error:e.message||'Lỗi Reading'},Number.isInteger(e.status)?e.status:400);}
+ }catch(error){
+  if(Number.isInteger(error.status)&&error.status>=400&&error.status<500)return send({error:error.message},error.status);
+  console.error('Reading request failed:',error.code||error.name);
+  return send({error:'Máy chủ chưa xử lý được yêu cầu Reading'},500);
+ }
 }
 module.exports=readingRoute;

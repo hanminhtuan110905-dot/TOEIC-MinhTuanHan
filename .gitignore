@@ -1,10 +1,11 @@
-storage/content.json
+/storage/
+.env
+.env.*
+!.env.example
 assets/audio/*
 assets/images/*
 !assets/audio/.gitkeep
 !assets/images/.gitkeep
-storage/*.sqlite
-storage/*.sqlite-*
 /.intern-listening-media/
 /.economy-vol1-test01-media/
 /.economy-vol1-media/
