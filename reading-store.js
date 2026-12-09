@@ -1,21 +1,25 @@
 'use strict';
 const {DatabaseSync}=require('node:sqlite');
 const crypto=require('node:crypto');
+const path=require('node:path');
+const fs=require('node:fs');
 const R=require('./js/reading-rules');
 const uid=()=>crypto.randomUUID();
-function createStore(filename,{seed=[],clock=Date.now,rand=Math.random}={}){
+function createStore(filename,{seed=[],batch=false,clock=Date.now,rand=Math.random}={}){
  const db=new DatabaseSync(filename);
  db.exec("PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS reading_units(id TEXT PRIMARY KEY, fingerprint TEXT NOT NULL UNIQUE, status TEXT NOT NULL CHECK(status IN ('draft','published','archived')), payload TEXT NOT NULL, updated INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS reading_sets(id TEXT PRIMARY KEY,title TEXT NOT NULL,status TEXT NOT NULL,payload TEXT NOT NULL,updated INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS reading_attempts(id TEXT PRIMARY KEY,user_id TEXT NOT NULL,status TEXT NOT NULL,payload TEXT NOT NULL,updated INTEGER NOT NULL); CREATE INDEX IF NOT EXISTS reading_attempt_owner ON reading_attempts(user_id,updated DESC); CREATE INDEX IF NOT EXISTS reading_unit_status ON reading_units(status); CREATE TABLE IF NOT EXISTS reading_meta(key TEXT PRIMARY KEY,value TEXT NOT NULL);");
  const parse=JSON.parse;
+ const batchUnits=[],batchSets=[],batchUnitMap=new Map(),batchSetMap=new Map();
+ const stableId=s=>{const h=crypto.createHash('sha256').update(s).digest('hex');return h.slice(0,8)+'-'+h.slice(8,12)+'-4'+h.slice(13,16)+'-8'+h.slice(17,20)+'-'+h.slice(20,32);};
  const transaction=fn=>{db.exec('BEGIN IMMEDIATE');try{const out=fn();db.exec('COMMIT');return out;}catch(e){db.exec('ROLLBACK');throw e;}};
  const unit=r=>r?{...parse(r.payload),id:r.id,status:r.status,updated:r.updated}:null;
- const allUnits=(status)=>status?db.prepare('SELECT * FROM reading_units WHERE status=? ORDER BY updated DESC,id').all(status).map(unit):db.prepare('SELECT * FROM reading_units ORDER BY updated DESC,id').all().map(unit);
- const getUnit=id=>unit(db.prepare('SELECT * FROM reading_units WHERE id=?').get(id));
+ const allUnits=(status)=>[...(status?db.prepare('SELECT * FROM reading_units WHERE status=? ORDER BY updated DESC,id').all(status):db.prepare('SELECT * FROM reading_units ORDER BY updated DESC,id').all()).map(unit),...batchUnits.filter(u=>!status||u.status===status)];
+ const getUnit=id=>batchUnitMap.get(id)||unit(db.prepare('SELECT * FROM reading_units WHERE id=?').get(id));
  const setFrom=r=>r?{...parse(r.payload),id:r.id,title:r.title,status:r.status,updated:r.updated}:null;
- const allSets=()=>db.prepare('SELECT * FROM reading_sets ORDER BY updated DESC,id').all().map(setFrom);
- const getSet=id=>setFrom(db.prepare('SELECT * FROM reading_sets WHERE id=?').get(id));
+ const allSets=()=>[...db.prepare('SELECT * FROM reading_sets ORDER BY updated DESC,id').all().map(setFrom),...batchSets];
+ const getSet=id=>batchSetMap.get(id)||setFrom(db.prepare('SELECT * FROM reading_sets WHERE id=?').get(id));
  function insertUnit(u,status){const id=uid();db.prepare('INSERT INTO reading_units(id,fingerprint,status,payload,updated) VALUES(?,?,?,?,?)').run(id,R.fingerprint(u),status,JSON.stringify(u),clock());return {...u,id,status};}
- function insertSet(title,units,kind,status){const id=uid(),payload={kind,unitIds:units.map(u=>u.id)};db.prepare('INSERT INTO reading_sets(id,title,status,payload,updated) VALUES(?,?,?,?,?)').run(id,title,status,JSON.stringify(payload),clock());return getSet(id);}
+ function insertSet(title,units,kind,status,meta={}){const id=uid(),payload={kind,unitIds:units.map(u=>u.id),...meta};db.prepare('INSERT INTO reading_sets(id,title,status,payload,updated) VALUES(?,?,?,?,?)').run(id,title,status,JSON.stringify(payload),clock());return getSet(id);}
  if(!db.prepare('SELECT value FROM reading_meta WHERE key=?').get('seed-v1')){
   transaction(()=>{if(!db.prepare('SELECT value FROM reading_meta WHERE key=?').get('seed-v1')){
    const validated=seed.map(R.validate);if(validated.length&&(!R.fullOK(validated)||new Set(validated.map(R.fingerprint)).size!==validated.length))R.fail('Đề mẫu Reading không hợp lệ');
@@ -23,8 +27,27 @@ function createStore(filename,{seed=[],clock=Date.now,rand=Math.random}={}){
    db.prepare('INSERT INTO reading_meta(key,value) VALUES(?,?)').run('seed-v1','1');
   }});
  }
+ // Keep the reviewed content as a read-only overlay. Existing SQLite rows and
+ // learner progress are untouched on startup; attempts still use the normal DB.
+ const batchDir=path.join(__dirname,'data','reading-batch');
+ if(batch&&fs.existsSync(batchDir)){
+  const rows=fs.readdirSync(batchDir).filter(f=>/^\d+\.json$/.test(f)).sort().flatMap(f=>require(path.join(batchDir,f))).map(R.validate);
+  if(new Set(rows.map(R.fingerprint)).size!==rows.length)R.fail('Lô Reading có nhóm trùng nhau');
+   const grouped=new Map();
+   for(const u of rows){const fp=R.fingerprint(u);let found=db.prepare('SELECT id FROM reading_units WHERE fingerprint=?').get(fp);const item=found?getUnit(found.id):{...u,id:stableId('reading-unit:'+fp),status:'published',updated:0};
+    if(!found){batchUnits.push(item);batchUnitMap.set(item.id,item);}
+    const k=JSON.stringify([u.book,u.test,u.part]);if(!grouped.has(k))grouped.set(k,[]);grouped.get(k).push(item);
+   }
+   const seen=new Map();
+   for(const [k,items] of grouped){const [book,test,part]=JSON.parse(k),limit=part===5?30:part===6?16:54;let current=[],n=0;
+    const emit=()=>{if(!current.length)return;const number=(seen.get(k)||0)+1;seen.set(k,number);const suffix=items.length>limit?' · Bài '+String(number).padStart(2,'0'):'';const s={id:stableId('reading-set:'+k+':'+number),title:book+' · '+test+' · Part '+part+suffix,status:'published',kind:'part',unitIds:current.map(u=>u.id),book,test,part,updated:0};batchSets.push(s);batchSetMap.set(s.id,s);current=[];n=0;};
+    for(const item of items){if(n+item.questions.length>limit)emit();current.push(item);n+=item.questions.length;}emit();
+   }
+   const xanh=rows.filter(u=>u.book==='Xanh Cam'&&u.test==='Test 01');
+   if(R.fullOK(xanh)){const s={id:stableId('reading-set:xanh-cam:test-01:full'),title:'Xanh Cam · Test 01 · Đề Reading',status:'published',kind:'full',unitIds:xanh.map(u=>{const fp=R.fingerprint(u);return db.prepare('SELECT id FROM reading_units WHERE fingerprint=?').get(fp)?.id||stableId('reading-unit:'+fp)}),book:'Xanh Cam',test:'Test 01',updated:0};batchSets.push(s);batchSetMap.set(s.id,s);}
+ }
  function matchUnits(u,filter){return (!filter.part||u.part===Number(filter.part))&&(!filter.status||u.status===filter.status)&&(!filter.topic||u.topic===filter.topic)&&(!filter.level||u.level===filter.level)&&(!filter.q||R.norm([u.id,u.title,u.topic,u.source,...u.documents.map(d=>d.text),...u.questions.map(q=>q.question)].join(' ')).includes(R.norm(filter.q)));}
- function brief(u){return {id:u.id,part:u.part,title:u.title,topic:u.topic,level:u.level,source:u.source,status:u.status,documentCount:u.documents.length,count:u.questions.length,updated:u.updated};}
+ function brief(u){return {id:u.id,part:u.part,title:u.title,topic:u.topic,level:u.level,source:u.source,book:u.book,test:u.test,status:u.status,documentCount:u.documents.length,count:u.questions.length,updated:u.updated};}
  function adminList(filter={}){
   const all=allUnits(),list=all.filter(u=>matchUnits(u,filter));
   const page=Math.max(1,Math.min(100000,Math.floor(Number(filter.page)||1))),size=25;
@@ -32,7 +55,7 @@ function createStore(filename,{seed=[],clock=Date.now,rand=Math.random}={}){
  }
  function planImport(rows){
   if(!Array.isArray(rows)||rows.length<1||rows.length>500)R.fail('Tệp cần 1–500 nhóm câu');
-  const known=new Set(db.prepare('SELECT fingerprint FROM reading_units').all().map(r=>r.fingerprint)),added=[],duplicates=[];
+  const known=new Set([...db.prepare('SELECT fingerprint FROM reading_units').all().map(r=>r.fingerprint),...batchUnits.map(R.fingerprint)]),added=[],duplicates=[];
   for(let i=0;i<rows.length;i++){let u;try{u=R.validate(rows[i]);}catch(e){R.fail('Nhóm '+(i+1)+': '+e.message);}const k=R.fingerprint(u);if(known.has(k)){duplicates.push(u.title);continue;}known.add(k);added.push(u);}
   const summary={input:rows.length,added:added.length,duplicate:duplicates.length,questions:added.reduce((s,u)=>s+u.questions.length,0),examples:added.slice(0,5).map(u=>u.title),duplicateExamples:duplicates.slice(0,5)};
   return {added,summary,token:crypto.createHash('sha256').update(JSON.stringify({added,summary})).digest('hex')};
@@ -43,12 +66,13 @@ function createStore(filename,{seed=[],clock=Date.now,rand=Math.random}={}){
   return transaction(()=>{const p=planImport(rows);if(token!==p.token)R.fail('Dữ liệu đã thay đổi, hãy xem trước lại',409);for(const u of p.added)insertUnit(u,'draft');return p.summary;});
  }
  function saveUnit(id,raw){
-  return transaction(()=>{const u=R.validate(raw),k=R.fingerprint(u);const existing=db.prepare('SELECT id FROM reading_units WHERE fingerprint=?').get(k);if(existing&&existing.id!==id)R.fail('Nhóm câu đã có trong ngân hàng',409);
+  if(id&&batchUnitMap.has(id))R.fail('Nhóm dữ liệu đi kèm chỉ đọc',409);
+  return transaction(()=>{const u=R.validate(raw),k=R.fingerprint(u);const existing=db.prepare('SELECT id FROM reading_units WHERE fingerprint=?').get(k);if((existing&&existing.id!==id)||batchUnits.some(x=>R.fingerprint(x)===k))R.fail('Nhóm câu đã có trong ngân hàng',409);
    if(!id)return insertUnit(u,'draft');const old=getUnit(id);if(!old)R.fail('Không tìm thấy nhóm',404);if(old.status==='published')R.fail('Chuyển nhóm về nháp trước khi sửa',409);
    db.prepare('UPDATE reading_units SET payload=?,fingerprint=?,updated=? WHERE id=?').run(JSON.stringify(u),k,clock(),id);return getUnit(id);
   });
  }
- function changeStatus(id,status){if(!['draft','published','archived'].includes(status))R.fail('Trạng thái không hợp lệ');return transaction(()=>{const u=getUnit(id);if(!u)R.fail('Không tìm thấy nhóm',404);if(status==='published')R.validate(u);db.prepare('UPDATE reading_units SET status=?,updated=? WHERE id=?').run(status,clock(),id);return getUnit(id);});}
+ function changeStatus(id,status){if(batchUnitMap.has(id))R.fail('Nhóm dữ liệu đi kèm chỉ đọc',409);if(!['draft','published','archived'].includes(status))R.fail('Trạng thái không hợp lệ');return transaction(()=>{const u=getUnit(id);if(!u)R.fail('Không tìm thấy nhóm',404);if(status==='published')R.validate(u);db.prepare('UPDATE reading_units SET status=?,updated=? WHERE id=?').run(status,clock(),id);return getUnit(id);});}
  function setUnits(s){const ids=s.unitIds;if(!Array.isArray(ids)||new Set(ids).size!==ids.length)return null;const units=ids.map(getUnit);if(units.some(u=>!u||u.status!=='published'))return null;return units;}
  function setBrief(s){const units=setUnits(s);return {...s,available:!!units&&(s.kind==='full'?R.fullOK(units):units.length>0&&new Set(units.map(u=>u.part)).size===1),counts:units?R.totals(units):null};}
  function createSet(config){

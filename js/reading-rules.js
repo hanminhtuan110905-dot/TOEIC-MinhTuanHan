@@ -15,18 +15,21 @@ function validate(raw){
  if(!title||!topic||!levels.includes(level))fail('Cần tiêu đề, dạng bài và cấp độ');
  const docs=raw.documents??[],qs=raw.questions;
  if(!Array.isArray(docs)||!Array.isArray(qs))fail('documents và questions phải là mảng');
- if(part===5&&(docs.length!==0||qs.length!==1)||part===6&&(docs.length!==1||qs.length!==4)||part===7&&(docs.length<1||docs.length>3||qs.length<2||qs.length>5))fail('Part 5: 1 câu; Part 6: 1 đoạn/4 câu; Part 7: 1–3 đoạn/2–5 câu');
+ if(part===5&&(docs.length!==0||qs.length!==1)||part===6&&(docs.length!==1||![3,4].includes(qs.length))||part===7&&(docs.length<1||docs.length>3||qs.length<2||qs.length>5))fail('Part 5: 1 câu; Part 6: 1 đoạn/3–4 câu; Part 7: 1–3 đoạn/2–5 câu');
  const documents=docs.map(d=>{const title=txt(d?.title,160),text=txt(d?.text),translation=txt(d?.translation);if(!title||!text)fail('Thiếu tiêu đề hoặc đoạn đọc');return {title,text,translation};});
  const questions=qs.map((q,i)=>{
   const question=txt(q?.question,2000),explanation=txt(q?.explanation,5000),translation=txt(q?.translation,3000);
   if(!question||!explanation||!Array.isArray(q.options)||q.options.length!==4||!Number.isInteger(q.answer)||q.answer<0||q.answer>3)fail('Câu '+(i+1)+': cần nội dung, 4 đáp án, đáp án đúng và lời giải');
   const options=q.options.map(x=>txt(x,2000));if(options.some(x=>!x)||new Set(options.map(norm)).size!==4)fail('Câu '+(i+1)+': đáp án trống hoặc trùng');
   const optionExplanations=q.optionExplanations??[];if(!Array.isArray(optionExplanations)||![0,4].includes(optionExplanations.length))fail('optionExplanations cần 0 hoặc 4 mục');
-  return {question,options,answer:q.answer,explanation,translation,optionExplanations:optionExplanations.map(x=>txt(x,3000)),skill:txt(q.skill,100)||topic};
+  const originalNumber=q.originalNumber??q.original_number;
+  if(originalNumber!==undefined&&(!Number.isInteger(originalNumber)||originalNumber<1||originalNumber>10000))fail('Số câu gốc không hợp lệ');
+  return {question,options,answer:q.answer,explanation,translation,optionExplanations:optionExplanations.map(x=>txt(x,3000)),skill:txt(q.skill,100)||topic,...(originalNumber===undefined?{}:{originalNumber})};
  });
- if(part===6){for(let i=1;i<=4;i++)if(!documents[0].text.includes('['+i+']'))fail('Đoạn Part 6 phải có chỗ trống [1] đến [4]');}
+ if(part===6){for(let i=1;i<=questions.length;i++)if(!documents[0].text.includes('['+i+']'))fail('Đoạn Part 6 phải có đủ chỗ trống theo số câu');}
  if(new Set(questions.map(q=>norm(q.question)+'|'+q.options.map(norm).sort().join('|'))).size!==questions.length)fail('Câu hỏi trùng trong nhóm');
- return {part,title,topic,level,source,documents,questions};
+ const book=txt(raw.book,100),test=txt(raw.test,100);
+ return {part,title,topic,level,source,documents,questions,...(book?{book}:{}),...(test?{test}:{})};
 }
 function fingerprint(u){return hash(JSON.stringify([u.part,u.documents.map(d=>norm(d.text)),u.questions.map(q=>[norm(q.question),q.options.map(norm).sort()]).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)))]));}
 function randomize(a,rand=Math.random){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
@@ -46,7 +49,7 @@ function select(units,config,rand=Math.random){
  const chosen=exact(subset,n,rand);if(!chosen)fail('Không đủ nhóm nguyên vẹn cho '+n+' câu. Hãy chọn số khác hoặc bỏ bộ lọc.');
  return chosen;
 }
-function snapshot(units){let i=0;return units.map(u=>({id:u.id,part:u.part,title:u.title,topic:u.topic,level:u.level,source:u.source,documents:u.documents,questions:u.questions.map((q,j)=>({...q,id:u.id+':'+j,number:++i}))}));}
+function snapshot(units){let i=0;return units.map(u=>({id:u.id,part:u.part,title:u.title,topic:u.topic,level:u.level,source:u.source,book:u.book,test:u.test,documents:u.documents,questions:u.questions.map((q,j)=>({...q,id:u.id+':'+j,number:++i}))}));}
 function flat(units){return units.flatMap(u=>u.questions.map(q=>({...q,part:u.part,unitId:u.id})));}
 function result(attempt){const parts={5:{correct:0,total:0},6:{correct:0,total:0},7:{correct:0,total:0}};let correct=0,answered=0;const errors=[];for(const q of flat(attempt.units)){const a=attempt.answers[q.id];parts[q.part].total++;if(Number.isInteger(a))answered++;if(a===q.answer){correct++;parts[q.part].correct++;}else errors.push(q.id);}const total=flat(attempt.units).length;return {correct,answered,total,percent:Math.round(correct/total*100),parts,errors};}
 function publicAttempt(a,now=Date.now()){

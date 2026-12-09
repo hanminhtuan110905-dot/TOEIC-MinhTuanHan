@@ -1,0 +1,776 @@
+{
+  "hold": [
+    {
+      "book": "Intern",
+      "part": 5,
+      "id": "P5-pronouns-048",
+      "status": "HOLD",
+      "reason": "Lựa chọn gốc trùng/thiếu, cần đối chiếu PDF"
+    },
+    {
+      "book": "Intern",
+      "part": 5,
+      "id": "P5-pronouns-052",
+      "status": "HOLD",
+      "reason": "Đề bị đổi nội dung hoặc bản gốc thiếu từ quyết định đáp án"
+    },
+    {
+      "book": "Intern",
+      "part": 5,
+      "id": "P5-nouns-046",
+      "status": "HOLD",
+      "reason": "Đề bị đổi nội dung hoặc bản gốc thiếu từ quyết định đáp án"
+    },
+    {
+      "book": "Intern",
+      "part": 5,
+      "id": "P5-gerunds-043",
+      "status": "HOLD",
+      "reason": "Lựa chọn gốc trùng/thiếu, cần đối chiếu PDF"
+    },
+    {
+      "book": "Intern",
+      "part": 5,
+      "id": "P5-adjectives-002",
+      "status": "HOLD",
+      "reason": "Đề bị đổi nội dung hoặc bản gốc thiếu từ quyết định đáp án"
+    },
+    {
+      "book": "Intern",
+      "part": 5,
+      "id": "P5-adjectives-011",
+      "status": "HOLD",
+      "reason": "Đề bị đổi nội dung hoặc bản gốc thiếu từ quyết định đáp án"
+    },
+    {
+      "book": "Intern",
+      "part": 5,
+      "id": "P5-adjectives-023",
+      "status": "HOLD",
+      "reason": "Đề bị đổi nội dung hoặc bản gốc thiếu từ quyết định đáp án"
+    },
+    {
+      "book": "Intern",
+      "part": 5,
+      "id": "P5-adverbs-025",
+      "status": "HOLD",
+      "reason": "Đề bị đổi nội dung hoặc bản gốc thiếu từ quyết định đáp án"
+    },
+    {
+      "book": "Intern",
+      "part": 5,
+      "id": "P5-mixed-001",
+      "status": "HOLD",
+      "reason": "Đề bị đổi nội dung hoặc bản gốc thiếu từ quyết định đáp án"
+    },
+    {
+      "book": "Intern",
+      "part": 5,
+      "id": "P5-mixed-005",
+      "status": "HOLD",
+      "reason": "Đề bị đổi nội dung hoặc bản gốc thiếu từ quyết định đáp án"
+    },
+    {
+      "book": "Intern",
+      "part": 5,
+      "id": "P5-mixed-009",
+      "status": "HOLD",
+      "reason": "Đề bị đổi nội dung hoặc bản gốc thiếu từ quyết định đáp án"
+    },
+    {
+      "book": "Intern",
+      "part": 6,
+      "id": "P6-test-2-131-134",
+      "count": 4,
+      "status": "PENDING",
+      "reason": "Chưa có key gốc; chưa kiểm chéo đáp án và lời giải"
+    },
+    {
+      "book": "Intern",
+      "part": 6,
+      "id": "P6-test-2-135-138",
+      "count": 4,
+      "status": "PENDING",
+      "reason": "Chưa có key gốc; chưa kiểm chéo đáp án và lời giải"
+    },
+    {
+      "book": "Intern",
+      "part": 6,
+      "id": "P6-test-2-139-142",
+      "count": 4,
+      "status": "PENDING",
+      "reason": "Chưa có key gốc; chưa kiểm chéo đáp án và lời giải"
+    },
+    {
+      "book": "Intern",
+      "part": 6,
+      "id": "P6-test-2-143-146",
+      "count": 4,
+      "status": "PENDING",
+      "reason": "Chưa có key gốc; chưa kiểm chéo đáp án và lời giải"
+    },
+    {
+      "book": "Intern",
+      "part": 6,
+      "id": "P6-test-3-131-134",
+      "count": 4,
+      "status": "PENDING",
+      "reason": "Chưa có key gốc; chưa kiểm chéo đáp án và lời giải"
+    },
+    {
+      "book": "Intern",
+      "part": 6,
+      "id": "P6-test-3-135-138",
+      "count": 4,
+      "status": "PENDING",
+      "reason": "Chưa có key gốc; chưa kiểm chéo đáp án và lời giải"
+    },
+    {
+      "book": "Intern",
+      "part": 6,
+      "id": "P6-test-3-139-142",
+      "count": 4,
+      "status": "PENDING",
+      "reason": "Chưa có key gốc; chưa kiểm chéo đáp án và lời giải"
+    },
+    {
+      "book": "Intern",
+      "part": 6,
+      "id": "P6-test-3-143-146",
+      "count": 4,
+      "status": "PENDING",
+      "reason": "Chưa có key gốc; chưa kiểm chéo đáp án và lời giải"
+    },
+    {
+      "book": "Intern",
+      "part": 6,
+      "id": "P6-test-4-131-134",
+      "count": 4,
+      "status": "PENDING",
+      "reason": "Chưa có key gốc; chưa kiểm chéo đáp án và lời giải"
+    },
+    {
+      "book": "Intern",
+      "part": 6,
+      "id": "P6-test-4-135-138",
+      "count": 4,
+      "status": "PENDING",
+      "reason": "Chưa có key gốc; chưa kiểm chéo đáp án và lời giải"
+    },
+    {
+      "book": "Intern",
+      "part": 6,
+      "id": "P6-test-4-139-142",
+      "count": 4,
+      "status": "PENDING",
+      "reason": "Chưa có key gốc; chưa kiểm chéo đáp án và lời giải"
+    },
+    {
+      "book": "Intern",
+      "part": 6,
+      "id": "P6-test-4-143-146",
+      "count": 4,
+      "status": "PENDING",
+      "reason": "Chưa có key gốc; chưa kiểm chéo đáp án và lời giải"
+    },
+    {
+      "book": "Intern",
+      "part": 6,
+      "id": "P6-test-5-131-134",
+      "count": 4,
+      "status": "PENDING",
+      "reason": "Chưa có key gốc; chưa kiểm chéo đáp án và lời giải"
+    },
+    {
+      "book": "Intern",
+      "part": 6,
+      "id": "P6-test-5-135-138",
+      "count": 4,
+      "status": "PENDING",
+      "reason": "Chưa có key gốc; chưa kiểm chéo đáp án và lời giải"
+    },
+    {
+      "book": "Intern",
+      "part": 6,
+      "id": "P6-test-5-139-142",
+      "count": 4,
+      "status": "PENDING",
+      "reason": "Chưa có key gốc; chưa kiểm chéo đáp án và lời giải"
+    },
+    {
+      "book": "Intern",
+      "part": 6,
+      "id": "P6-test-5-143-146",
+      "count": 4,
+      "status": "PENDING",
+      "reason": "Chưa có key gốc; chưa kiểm chéo đáp án và lời giải"
+    },
+    {
+      "book": "Intern",
+      "part": 6,
+      "id": "P6-full-131-134",
+      "count": 4,
+      "status": "PENDING",
+      "reason": "Chưa có key gốc; chưa kiểm chéo đáp án và lời giải"
+    },
+    {
+      "book": "Intern",
+      "part": 6,
+      "id": "P6-full-135-138",
+      "count": 4,
+      "status": "PENDING",
+      "reason": "Chưa có key gốc; chưa kiểm chéo đáp án và lời giải"
+    },
+    {
+      "book": "Intern",
+      "part": 6,
+      "id": "P6-full-139-142",
+      "count": 4,
+      "status": "PENDING",
+      "reason": "Chưa có key gốc; chưa kiểm chéo đáp án và lời giải"
+    },
+    {
+      "book": "Intern",
+      "part": 6,
+      "id": "P6-full-143-146",
+      "count": 4,
+      "status": "PENDING",
+      "reason": "Chưa có key gốc; chưa kiểm chéo đáp án và lời giải"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-ads-001-003",
+      "count": 3,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-ads-004-005",
+      "count": 2,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-ads-006-008",
+      "count": 3,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-ads-009-011",
+      "count": 3,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-ads-012-016",
+      "count": 5,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-ads-017-021",
+      "count": 5,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-ads-026-030",
+      "count": 5,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-ads-031-032",
+      "count": 2,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-ads-033-035",
+      "count": 3,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-ads-036-040",
+      "count": 5,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-ads-041-042",
+      "count": 2,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-ads-043-044",
+      "count": 2,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-ads-045-049",
+      "count": 5,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-ads-050-051",
+      "count": 2,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-ads-052-054",
+      "count": 3,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-ads-055-056",
+      "count": 2,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-chat-001-002",
+      "count": 2,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-chat-003-004",
+      "count": 2,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-chat-005-006",
+      "count": 2,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-chat-007-008",
+      "count": 2,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-chat-009-012",
+      "count": 4,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-chat-013-016",
+      "count": 4,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-chat-017-018",
+      "count": 2,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-chat-019-020",
+      "count": 2,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-chat-021-024",
+      "count": 4,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-chat-025-028",
+      "count": 4,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-chat-029-030",
+      "count": 2,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-chat-031-032",
+      "count": 2,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-chat-033-036",
+      "count": 4,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-chat-037-040",
+      "count": 4,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-email-001-003",
+      "count": 3,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-email-004-005",
+      "count": 2,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-email-006-009",
+      "count": 4,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-email-010-013",
+      "count": 4,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-email-014-018",
+      "count": 5,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-email-019-020",
+      "count": 2,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-email-021-022",
+      "count": 2,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-email-023-027",
+      "count": 5,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-email-028-032",
+      "count": 5,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-email-033-037",
+      "count": 5,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-email-038-040",
+      "count": 3,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-email-041-045",
+      "count": 5,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-email-046-050",
+      "count": 5,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-full-147-148",
+      "count": 2,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-full-149-150",
+      "count": 2,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-full-151-153",
+      "count": 3,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-full-154-155",
+      "count": 2,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-full-160-161",
+      "count": 2,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-full-162-164",
+      "count": 3,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-full-165-167",
+      "count": 3,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-full-168-171",
+      "count": 4,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-full-172-175",
+      "count": 4,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-full-176-180",
+      "count": 5,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-full-181-185",
+      "count": 5,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-full-186-190",
+      "count": 5,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "Intern · P7-full-191-195",
+      "count": 5,
+      "status": "PENDING",
+      "reason": "Lời giải tự giải chưa được kiểm chéo với đề gốc"
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "P7-ads-022-025",
+      "count": 4,
+      "status": "HOLD",
+      "reason": "Câu 25 gán mô tả cho Zomorodi, trong khi email mô tả ứng viên do Hosokawa viết."
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "P7-full-156-159",
+      "count": 4,
+      "status": "HOLD",
+      "reason": "Câu 159: tác giả đại diện nhà máy và điều phối đội làm mẫu, nhưng thư không đủ phân biệt chủ doanh nghiệp với một quản lý hoặc kỹ sư."
+    },
+    {
+      "book": "Intern",
+      "part": 7,
+      "id": "P7-full-196-200",
+      "count": 5,
+      "status": "HOLD",
+      "reason": "Câu 200: email chỉ nói ban nhạc diễn “yesterday”, trường Date in “Thank You”; không có ngày gửi để xác định sự kiện có bị lùi vì mưa không."
+    }
+  ],
+  "unreviewed_sources": [
+    {
+      "book": "Economy Vol 1",
+      "tests": "02–10",
+      "status": "PENDING",
+      "file": "Sách Economy TOEIC 1 - Phần Đọc.pdf; Đáp án - Economy TOEIC 1 - Phần Đọc.pdf",
+      "reason": "Có PDF và key, nhưng chưa kiểm từng phương án, nhóm và lời giải tiếng Việt"
+    },
+    {
+      "book": "Economy Vol 4",
+      "tests": "01–10",
+      "status": "PENDING",
+      "file": "Sách Economy TOEIC 4 - Phần Đọc.pdf; Đáp án - Economy TOEIC 4 - Phần Đọc.pdf",
+      "reason": "Đề trích được chữ; key scan ảnh, chưa đối chiếu từng Test"
+    },
+    {
+      "book": "Economy Vol 2",
+      "status": "MISSING_RC",
+      "file": "TOEIC Economy LC 1000 Vol 2.pdf",
+      "reason": "Thư mục chỉ có LC và audio"
+    },
+    {
+      "book": "Economy Vol 3",
+      "status": "MISSING_RC",
+      "file": "TOEIC Economy LC 1000 Vol 3.pdf",
+      "reason": "Thư mục chỉ có LC và audio"
+    },
+    {
+      "book": "Economy Vol 5",
+      "status": "INACCESSIBLE",
+      "file": "Thư mục Economy TOEIC LC1000 volume 5",
+      "reason": "Thư mục con trả 404, chưa xác minh được RC"
+    },
+    {
+      "book": "ABC",
+      "status": "PENDING",
+      "file": "200-350_ABC TOEIC READING_2.pdf",
+      "reason": "PDF scan, chưa đối chiếu key/lời giải theo nhóm"
+    },
+    {
+      "book": "Tomato Compact Part 5–6",
+      "status": "PENDING",
+      "file": "Tomato-TOEIC-Compact-Part-5&6.pdf",
+      "reason": "PDF scan 183,7 MB, chưa đối chiếu key/lời giải"
+    },
+    {
+      "book": "Tomato Compact Part 7",
+      "status": "PENDING",
+      "file": "Sách Tomato TOEIC Compact Part 7.pdf",
+      "reason": "PDF scan, chưa đối chiếu key/lời giải"
+    },
+    {
+      "book": "Gói bàn giao 1.989",
+      "status": "INACCESSIBLE",
+      "file": "TOEIC_Reading_1990/1989 (Library ID từ bàn giao cũ)",
+      "reason": "Bản gói cũ trả 404; dùng dữ liệu gốc và gói phân loại mở được"
+    }
+  ],
+  "notes": [
+    "Intern P5-pronouns-036 giữ đáp án gốc theirs, đối chiếu YBM ETS 2020 Test 03 câu 125 A.",
+    "Intern Vimaxo 22–25 giữ HOLD do câu 25 nhầm người viết; nhóm 156–159 và 196–200 chưa có căn cứ mới.",
+    "Economy Vol 1 Test 01 giữ format 40/12/48; bốn nhóm Part 6 có 3 câu/đoạn, không đưa vào đề Reading 30/16/54."
+  ]
+}
