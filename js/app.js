@@ -162,7 +162,7 @@ function applyAppRoute(route) {
   document.getElementById("homeView").style.display = view === "home" ? "" : "none";
   document.getElementById("appView").style.display = view === "home" ? "none" : "block";
   document.getElementById("moreMenu").classList.remove("open");
-  document.getElementById("mobileMenu").classList.remove("open");
+  setMobileMenu(false);
   // Tô sáng mục đang chọn ở menu chính
   document.querySelectorAll("#mainNav button").forEach(b => b.classList.toggle("active", b.dataset.view === (view === "reading" ? "practice" : view)));
   if (view !== "home") renderView(view);
@@ -170,9 +170,22 @@ function applyAppRoute(route) {
   updateHero(); // cập nhật streak / điểm / câu đã làm trên hero
 }
 function toggleMore(e) { e.stopPropagation(); document.getElementById("moreMenu").classList.toggle("open"); }
-function toggleMobile() { document.getElementById("mobileMenu").classList.toggle("open"); }
+function setMobileMenu(open) {
+  document.getElementById("mobileMenu").classList.toggle("open", open);
+  document.getElementById("mobileMenuBtn").setAttribute("aria-expanded", String(open));
+}
+function toggleMobile() {
+  setMobileMenu(!document.getElementById("mobileMenu").classList.contains("open"));
+}
 document.addEventListener("click", () => document.getElementById("moreMenu").classList.remove("open"));
-document.addEventListener("keydown", e => { if (e.key === "Escape") document.getElementById("moreMenu").classList.remove("open"); });
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  document.getElementById("moreMenu").classList.remove("open");
+  if (document.getElementById("mobileMenu").classList.contains("open")) {
+    setMobileMenu(false);
+    document.getElementById("mobileMenuBtn").focus();
+  }
+});
 
 const systemTheme=matchMedia("(prefers-color-scheme: dark)");
 function effectiveTheme(){return state.settings.theme==="system"?(systemTheme.matches?"dark":"light"):state.settings.theme==="dark"?"dark":"light";}

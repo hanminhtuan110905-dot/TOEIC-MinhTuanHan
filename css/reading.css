@@ -77,3 +77,14 @@
 @media(max-width:1000px){.rd-filter{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:680px){.rd-admin-box{padding:15px}.rd-filter,.rd-admin-fields{grid-template-columns:1fr 1fr}.rd-bank-row{grid-template-columns:22px minmax(0,1fr)}.rd-bank-actions{grid-column:2;justify-content:flex-start;max-width:none}.rd-set-admin{grid-template-columns:1fr}.rd-set-admin .rd-bank-actions{grid-column:1}.rd-admin-box .rd-section-title{flex-wrap:wrap}.rd-admin-sub{padding:12px}.rd-admin-tabs{gap:4px}.rd-admin-tab{font-size:12px;padding:8px 10px}}
 
 .rd-set[hidden]{display:none!important}
+@media (max-width:640px) {
+  .rd-exam-grid,.rd-exam-grid.rd-one { grid-template-columns: minmax(0,1fr); }
+  .rd-root :is(.rd-document,.rd-question,.rd-part,.rd-config,.rd-set,.rd-resume) {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  .rd-root :is(.rd-exam-toolbar,.rd-question-nav,.rd-section-title,.rd-progress-head) { flex-wrap: wrap; }
+  .rd-root :is(.rd-question-nav .btn,.rd-option,.rd-palette button) { min-height: 44px; }
+  .rd-fields select { font-size: 16px; }
+  .rd-root :is(.rd-document img,.rd-question img) { max-inline-size: 100%; height: auto; }
+}

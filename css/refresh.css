@@ -98,3 +98,34 @@
 .trial-choice input{accent-color:var(--study-indigo);width:auto}
 .trial-document{background:var(--bg-soft);padding:14px;border-radius:10px}
 .trial-document p{white-space:pre-wrap;overflow-wrap:anywhere}
+
+@media (max-width:640px) {
+  .study-screen :is(.study-hero,.study-card,.panel,.listening-lesson,.vv-group-banner) {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  .study-screen :is(audio,video,select,input:not([type="checkbox"],[type="radio"])) {
+    max-inline-size: 100%;
+    min-inline-size: 0;
+  }
+  .practice-tabs,.history-tabs { flex-wrap: wrap; }
+  .study-screen :is(.listening-lesson,.listening-resume,.history-row) { padding: 12px; }
+  .listening-session .audio-box { padding: 10px; }
+  .listening-session .listening-question { padding: 12px; }
+  .study-screen :is(.part-actions > .btn,.audio-box button,.theory-option,.history-row .btn) {
+    min-height: 44px;
+  }
+  .vv-stats article > div { min-width: 0; }
+  .vv-stats small { white-space: normal; }
+  .vv-study .vv-blank { white-space: normal; }
+  .theory-layout,.lesson-grid,.deck-layout { grid-template-columns: minmax(0,1fr); }
+  .theory-sidebar,.lesson-detail { padding: 14px; }
+  .site-footer-bottom { flex-wrap: wrap; }
+  .site-dialog { padding: 16px; overflow-y: auto; }
+}
+
+@media (max-width:360px) {
+  .listening-library :is(.listening-book,.listening-part) strong { font-size: 1rem; }
+  .vv-stats article { align-items: flex-start; gap: 6px; padding: 9px; }
+  .vv-stats .vv-glyph { width: 30px; height: 30px; flex-basis: 30px; }
+}

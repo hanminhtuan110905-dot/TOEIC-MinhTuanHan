@@ -26,6 +26,7 @@ a{color:var(--accent-dark);text-decoration:none}
 button{font-family:inherit;cursor:pointer}
 img{max-width:100%}
 .container{max-width:1280px;margin:0 auto;padding:0 24px}
+#appView{padding-block:32px}
 .eyebrow{color:var(--accent-dark);font-size:13px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
 .section{padding:84px 0}
 .section.alt{background:var(--bg-soft)}
@@ -38,6 +39,7 @@ header{position:sticky;top:0;z-index:50;background:var(--bg);border-bottom:1px s
 .header-inner{max-width:1280px;margin:0 auto;padding:0 24px;height:68px;display:flex;align-items:center;gap:16px}
 .logo{font-size:20px;font-weight:800;color:var(--navy);white-space:nowrap;display:flex;align-items:center;gap:10px}
 .logo span{color:var(--accent)}
+.logo .logo-name{color:inherit}
 .logo-t{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:10px;background:var(--navy);color:#fff!important;font-size:20px;font-weight:800}
 .hero-toeic{color:#fff;border-bottom:4px solid var(--accent)}
 .word-card{background:var(--bg-soft);border-radius:14px;padding:18px;margin:12px 0}
@@ -154,19 +156,36 @@ mark{background:#FEF08A}
 @media (max-width:1024px){
   .grid-3,.grid-4{grid-template-columns:repeat(2,1fr)}
   nav.main-nav{display:none}
+  .site-header .more-wrap{display:none}
+  .site-header .header-actions{margin-inline-start:auto}
   .hamburger{display:block}
-  .mobile-menu{display:none;background:var(--bg);border-bottom:1px solid var(--border);padding:12px 24px}
+  .mobile-menu{display:none;background:var(--bg);border-bottom:1px solid var(--border);padding:12px 24px;max-height:calc(100dvh - 68px);overflow-y:auto;overscroll-behavior:contain}
   .mobile-menu.open{display:block}
   .mobile-menu button{display:block;width:100%;text-align:left;background:none;border:0;padding:10px 0;font-size:16px;font-weight:600;color:var(--text)}
 }
 @media (max-width:640px){
-  .hero h1{font-size:34px}
-  .hero-stats{gap:24px}
-  .grid-3,.grid-4,.grid-2,.two-col{grid-template-columns:1fr}
+  .container,.header-inner{padding-inline:16px}
+  #appView{padding-block:24px}
+  .header-inner,.header-actions{gap:8px}
+  .header-inner .logo{font-size:14px;gap:6px}
+  .header-inner .logo-t{width:30px;height:30px;font-size:16px;flex:none}
+  .site-header .header-inner{gap:6px;padding-inline:12px}
+  .site-header .header-actions{gap:4px}
+  .site-header #accountBtn{order:-1;white-space:nowrap;font-size:12px;padding-inline:9px;min-height:42px}
+  .site-header .icon-btn{width:36px;height:42px}
+  .grid-3,.grid-4,.grid-2,.two-col{grid-template-columns:minmax(0,1fr)}
   .section{padding:56px 0}
   .section h2{font-size:28px}
-  .hero-cta .btn{width:100%;text-align:center}
+  .hero-cta .btn{width:100%;min-height:44px;text-align:center}
   .header-actions .btn-text{display:none}
+  .panel{padding:16px}
+}
+@media (max-width:386px){
+  .site-header .header-inner{gap:5px;padding-inline:8px}
+  .site-header .header-actions{gap:3px}
+  .site-header .icon-btn{width:32px}
+  .site-header .logo{font-size:13px}
+  .site-header .logo-t{display:none}
 }
 @media (min-width:1025px){ .mobile-menu{display:none!important} }
 
@@ -192,7 +211,15 @@ footer{background:#2a2226}
 .resume-panel{border-color:#e9aeb2;background:#fff8f8}
 .question-image{max-height:480px;object-fit:contain;display:block;margin:14px auto;border-radius:12px}
 .image-placeholder{padding:64px 24px;background:#faf8f8;border:1px dashed #cbbfc0;text-align:center;color:var(--muted);border-radius:12px;margin:12px 0}
-@media(max-width:640px){.hero{padding:60px 24px 92px}.hero-card{margin:-44px 24px 0}.hero-stats{gap:18px}}
+@media(max-width:640px){
+  .hero{padding:42px 16px 74px}
+  .hero h1{font-size:clamp(32px,9vw,44px)}
+  .hero p{font-size:16px}
+  .hero-card{margin:-32px 0 0;padding:16px}
+  .hero-stats{gap:14px}
+  .hero-stats b{font-size:25px}
+  .hero-stats span{font-size:12px}
+}
 
 /* Learning sections */
 .study-header{margin:20px 0 26px}.study-header h2{font-size:clamp(30px,3vw,42px);margin:6px 0}.study-header p{color:var(--muted);max-width:680px}

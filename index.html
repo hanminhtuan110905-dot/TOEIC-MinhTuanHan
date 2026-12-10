@@ -12,9 +12,12 @@
 </head>
 <body>
 <!-- ================= HEADER (68px, sticky, không chồng chữ) ================= -->
-<header>
+<header class="site-header">
   <div class="header-inner">
-    <a class="logo" href="#" onclick="go('home');return false;"><span class="logo-t">T</span> <span>MinhtuanHan</span>Toeic</a>
+    <a class="logo" href="#" onclick="go('home');return false;">
+      <span class="logo-t" aria-hidden="true">T</span>
+      <span class="logo-name"><span>MinhtuanHan</span> Toeic</span>
+    </a>
     <nav class="main-nav" id="mainNav"><!-- JS điền 6 mục chính --></nav>
     <div class="more-wrap">
       <button class="more-btn" id="moreBtn" onclick="toggleMore(event)">Thêm ▾</button>
@@ -24,7 +27,7 @@
       <button class="icon-btn" id="themeBtn" onclick="toggleTheme()" title="Sáng / tối">🌙</button>
       <a class="btn btn-ghost btn-sm btn-text" id="registerBtn" href="auth.html?mode=register&amp;next=profile">Đăng ký</a>
       <button class="btn btn-primary btn-sm" id="accountBtn" onclick="openAccount()">Đăng nhập</button>
-      <button class="icon-btn hamburger" onclick="toggleMobile()">☰</button>
+      <button class="icon-btn hamburger" id="mobileMenuBtn" aria-label="Menu" aria-controls="mobileMenu" aria-expanded="false" onclick="toggleMobile()">☰</button>
     </div>
   </div>
   <div class="mobile-menu" id="mobileMenu"><!-- JS điền đủ 11 mục --></div>
@@ -150,7 +153,7 @@
 </main>
 
 <!-- ================= APP VIEWS (JS render) ================= -->
-<main id="appView" class="container" style="display:none;padding:32px 24px;max-width:1280px">
+<main id="appView" class="container" style="display:none">
   <div id="view"></div>
   <section id="readingPractice" class="study-screen" hidden><nav class="study-tabs practice-tabs" aria-label="Kỹ năng TOEIC"><a href="#practice" onclick="go('practice');return false">Listening · Part 1–4</a><a href="#practice/reading" onclick="go('reading');return false" aria-current="page">Reading · Part 5–7</a></nav><div id="rdRoot" class="rd-root" aria-busy="true"></div></section>
 </main>
