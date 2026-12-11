@@ -9,10 +9,11 @@ const rules=require('./js/exam-rules');
 const vocabRules=require('./js/vocab-rules');
 const {loadPreview,withPreview,assets:previewMedia,readPreviewMedia}=require('./listening-preview');
 const root = fs.realpathSync(__dirname);
-const store = path.join(root, 'storage');
+const store = require('./storage-path');
 const media = path.join(root, 'assets');
 const db = path.join(store, 'content.json');
 const port = Number(process.env.PORT || 3002);
+const bindHost = process.env.TOEIC_BIND_HOST || '127.0.0.1';
 const password = process.env.ADMIN_PASSWORD;
 const secureCookies = process.env.COOKIE_SECURE === '1';
 const publicOrigin = process.env.PUBLIC_ORIGIN ? new URL(process.env.PUBLIC_ORIGIN).origin : null;
@@ -125,14 +126,14 @@ const server=http.createServer({headersTimeout:15_000,requestTimeout:30_000,maxH
    if(limited('register:'+req.socket.remoteAddress,5,3600000))return reply(res,429,{error:'Thử lại sau'});
    const b=await body(req,4096);const account=auth.register(b.email,b.password);
    auth.logout(cookies(req).toeic_user);
-  setCookie(res,'toeic_user',auth.createSession(account),7*86400);return reply(res,201,{user:account});
+  setCookie(res,'toeic_user',auth.createSession(account),auth.sessionSeconds);return reply(res,201,{user:account});
  }
  if(url.pathname==='/api/auth/login'&&req.method==='POST'){
    if(limited('login:'+req.socket.remoteAddress,12))return reply(res,429,{error:'Thử lại sau 15 phút'});
    const b=await body(req,4096);const account=auth.login(b.email,b.password);
    if(!account)return reply(res,401,{error:'Email hoặc mật khẩu không đúng'});
    auth.logout(cookies(req).toeic_user);
-  setCookie(res,'toeic_user',auth.createSession(account),7*86400);return reply(res,200,{user:account,state:auth.readState(account.id)});
+  setCookie(res,'toeic_user',auth.createSession(account),auth.sessionSeconds);return reply(res,200,{user:account,state:auth.readState(account.id)});
  }
  if(url.pathname==='/api/auth/logout'&&req.method==='POST'){auth.logout(cookies(req).toeic_user);setCookie(res,'toeic_user','',0);return reply(res,200,{ok:true});}
  if(url.pathname==='/api/user/state'&&req.method==='PUT'){
@@ -255,5 +256,10 @@ const server=http.createServer({headersTimeout:15_000,requestTimeout:30_000,maxH
   console.error('Request failed:',error.code||error.name);
   reply(res,500,{error:'Máy chủ chưa xử lý được yêu cầu'});
  }});
-server.listen(port,'127.0.0.1',()=>console.log(`MinhtuanHanToeic: http://localhost:${port} | Admin: http://localhost:${port}/admin.html`));
+server.listen(port,bindHost,()=>{
+  const { address, family, port: listeningPort } = server.address();
+  const displayHost = address === '127.0.0.1' ? 'localhost' : family === 'IPv6' ? `[${address}]` : address;
+  const baseUrl = publicOrigin || `http://${displayHost}:${listeningPort}`;
+  console.log(`MinhtuanHanToeic: ${baseUrl} | Admin: ${baseUrl}/admin.html`);
+});
 

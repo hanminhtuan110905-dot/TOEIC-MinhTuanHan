@@ -3,7 +3,9 @@ const { DatabaseSync } = require('node:sqlite');
 const crypto = require('node:crypto');
 const path = require('node:path');
 const normalizeEmail = require('./js/auth-email');
-const db = new DatabaseSync(path.join(__dirname,'storage','users.sqlite'));
+const dataDir = require('./storage-path');
+const sessionSeconds = 7 * 24 * 60 * 60;
+const db = new DatabaseSync(path.join(dataDir,'users.sqlite'));
 db.exec(`CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, password_hash BLOB NOT NULL, salt BLOB NOT NULL, created_at TEXT NOT NULL, state TEXT NOT NULL DEFAULT '{}');
 CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), expires_at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions(expires_at);`);
@@ -28,7 +30,7 @@ function register(email,password) {
 }
 const dummySalt=Buffer.alloc(32,91),dummyHash=derive('random-password',dummySalt);
 function login(email,password){email=normalizeEmail(email);if(!email)throw Object.assign(Error('Email không hợp lệ'),{status:400});if(typeof password!=='string'||password.length<12||password.length>128)return null;const user=db.prepare('SELECT * FROM users WHERE email=?').get(email);const hash=derive(password,user?.salt||dummySalt);const expected=user?.password_hash||dummyHash;if(!crypto.timingSafeEqual(hash,expected)||!user||user.locked)return null;return {id:user.id,email:user.email};}
-function createSession(user){db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(Date.now());const token=crypto.randomBytes(32).toString('base64url');db.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES (?,?,?)').run(crypto.createHash('sha256').update(token).digest('hex'),user.id,Date.now()+7*86400000);return token;}
+function createSession(user){db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(Date.now());const token=crypto.randomBytes(32).toString('base64url');db.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES (?,?,?)').run(crypto.createHash('sha256').update(token).digest('hex'),user.id,Date.now()+sessionSeconds*1000);return token;}
 const tokenHash=token=>crypto.createHash('sha256').update(token).digest('hex');
 function currentUser(token){if(typeof token!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(token))return null;return db.prepare('SELECT users.id,users.email FROM users JOIN sessions ON sessions.user_id=users.id WHERE sessions.token_hash=? AND sessions.expires_at>? AND users.locked=0').get(tokenHash(token),Date.now())||null;}
 function logout(token){if(token)db.prepare('DELETE FROM sessions WHERE token_hash=?').run(tokenHash(token));}
@@ -40,4 +42,4 @@ function listUsers(query,status,page){const term='%'+String(query||'').slice(0,2
 function getUser(id){const r=db.prepare('SELECT id,email,created_at,locked,state FROM users WHERE id=?').get(id);return r?summarizeUser(r):null;}
 function setLocked(id,locked){if(!getUser(id))return null;db.exec('BEGIN');try{db.prepare('UPDATE users SET locked=? WHERE id=?').run(locked?1:0,id);if(locked)db.prepare('DELETE FROM sessions WHERE user_id=?').run(id);db.exec('COMMIT');}catch(e){db.exec('ROLLBACK');throw e;}return getUser(id);}
 function revokeUserSessions(id){if(!getUser(id))return null;return db.prepare('DELETE FROM sessions WHERE user_id=?').run(id).changes;}
-module.exports={register,login,createSession,currentUser,logout,readState,saveState,listUsers,getUser,setLocked,revokeUserSessions,userCounts};
+module.exports={register,login,createSession,currentUser,logout,readState,saveState,listUsers,getUser,setLocked,revokeUserSessions,userCounts,sessionSeconds};
