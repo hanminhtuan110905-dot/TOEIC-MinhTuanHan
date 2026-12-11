@@ -146,11 +146,13 @@ function listeningSegment(index = session.idx) {
 function mountListeningPlayer(host, source, first) {
   stopListeningPlayer();
   host.innerHTML = '<div class="audio-box"><audio preload="metadata"></audio>' +
-    '<button class="btn btn-ghost btn-sm" type="button" disabled>▶ Phát</button>' +
+    '<button class="btn btn-ghost btn-sm listening-play" type="button" disabled>▶ Phát</button>' +
+    '<button class="btn btn-ghost btn-sm listening-rewind" type="button" aria-label="Lùi 10 giây" disabled>↶ 10 giây</button>' +
     '<label>Tốc độ <select>' + [0.75, 1, 1.25].map(rate => '<option value="' + rate + '">' + rate + 'x</option>').join('') +
     '</select></label><span class="muted" role="status"></span></div>';
   const audio = host.querySelector("audio");
-  const button = host.querySelector("button");
+  const button = host.querySelector(".listening-play");
+  const rewind = host.querySelector(".listening-rewind");
   const select = host.querySelector("select");
   const status = host.querySelector('[role="status"]');
   const player = { session, audio, first, request: new AbortController(), url: "" };
@@ -184,9 +186,11 @@ function mountListeningPlayer(host, source, first) {
       player.url = URL.createObjectURL(blob);
       audio.src = player.url;
       button.disabled = false;
+      rewind.disabled = false;
       status.textContent = "";
     })
     .catch(showError);
+  rewind.addEventListener("click", () => { audio.currentTime = Math.max(0, audio.currentTime - 10); });
   button.addEventListener("click", async () => {
     if (!audio.paused && !audio.ended) {
       audio.pause();
@@ -236,6 +240,7 @@ function renderListeningSession(view, question) {
   const total = session.questions.length;
   const title = publishedSets.find(set => set.id === question.setId)?.title;
   let work = view.querySelector("#listeningWork");
+  const changedSegment = listeningPlayer?.session === session && listeningPlayer.first !== first;
   if (!listeningPlayer || listeningPlayer.session !== session || listeningPlayer.first !== first || !work) {
     view.innerHTML = '<section class="listening-session"><div class="group-heading"><h2>Part ' + question.part +
       ' · ' + esc(title) + '</h2><button class="btn btn-ghost btn-sm" onclick="go(\'practice\')">Thoát bài</button></div>' +
@@ -255,9 +260,12 @@ function renderListeningSession(view, question) {
   const transcript = session.kind === "practice" && grouped &&
     session.questions.slice(first, last + 1).find(item => item.transcript)?.transcript;
   if (transcript) html += '<details class="panel"><summary>Transcript</summary><p>' + esc(transcript) + '</p></details>';
-  html += '<div class="part-actions">' + (first > 0 ?
+  html += '<div class="part-actions listening-step-actions">' + (first > 0 ?
     '<button class="btn btn-ghost btn-sm" onclick="jumpTo(' + (first - 1) + ')">← ' + label + ' trước</button>' : '') +
     (last + 1 < total ? '<button class="btn btn-primary btn-sm" onclick="jumpTo(' + (last + 1) +
     ')">' + label + ' tiếp →</button>' : '<button class="btn btn-primary" onclick="confirmSubmit()">Xác nhận nộp bài</button>') + '</div>';
   work.innerHTML = html;
+  if (changedSegment && matchMedia("(max-width: 640px)").matches) {
+    view.querySelector(".listening-session").scrollIntoView({ block: "start", behavior: "instant" });
+  }
 }

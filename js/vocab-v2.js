@@ -219,8 +219,13 @@ const VocabularyV2=(()=>{
   const w=s.items[s.index];let html=heading+'<section class="vv-lesson-card">';
   if(s.mode==='match')return html+renderMatch(s)+'</section>';
   if(s.mode==='flash'){
+   const compact=matchMedia('(max-width: 640px)').matches;
    html+='<div class="vv-prompt"><span class="vv-kicker-dark">FLASHCARD</span><h3>Ghi nhớ từ vựng</h3><p>Đọc từ và thử nhớ nghĩa trước khi lật thẻ.</p></div><button class="vv-flashcard '+(s.flipped?'revealed':'')+'" onclick="VocabularyV2.flip()"><span>'+ (s.flipped?'NGHĨA TIẾNG VIỆT':'TIẾNG ANH')+'</span><strong>'+clean(s.flipped?w.meaning:w.word)+'</strong><small>'+clean(s.flipped?w.word:(preferences().accent==='en-GB'?w.ipaUk:w.ipaUs)||w.phonetic||'')+'</small>'+(!s.flipped?posTag(w):'')+'<span class="vv-flip-hint">↻ '+(s.flipped?'Lật lại':'Chạm để xem nghĩa')+'</span></button><div class="vv-center"><button class="vv-listen-small" onclick="VocabularyV2.speak()">'+ico('sound')+' Nghe phát âm</button></div>';
-   if(s.flipped)html+=answerInfo(w)+'<div class="vv-rate-grid"><button class="vv-rate bad" onclick="VocabularyV2.rate(0)">Chưa nhớ<small>Ôn lại sau 10 phút</small></button><button class="vv-rate unsure" onclick="VocabularyV2.rate(1)">Còn mơ hồ<small>Ôn lại ngày mai</small></button><button class="vv-rate good" onclick="VocabularyV2.rate(2)">Đã nhớ<small>Tăng khoảng cách ôn</small></button></div>';
+   if(s.flipped){
+    const ratings='<div class="vv-rate-grid"><button class="vv-rate bad" onclick="VocabularyV2.rate(0)">Chưa nhớ<small>Ôn lại sau 10 phút</small></button><button class="vv-rate unsure" onclick="VocabularyV2.rate(1)">Còn mơ hồ<small>Ôn lại ngày mai</small></button><button class="vv-rate good" onclick="VocabularyV2.rate(2)">Đã nhớ<small>Tăng khoảng cách ôn</small></button></div>';
+    const details=answerInfo(w);
+    html+=compact?ratings+'<details class="vv-flash-details"><summary>Ví dụ và ghi chú từ</summary>'+details+'</details>':details+ratings;
+   }
    return html+'</section>';
   }
   const listening=s.mode==='listen'||s.mode==='dictation';
@@ -251,7 +256,14 @@ const VocabularyV2=(()=>{
  }
  function record(w,r){if(isPreview()){previewProgress[w.id]=R.schedule(previewProgress[w.id],r);sayNotice('Tiến độ xem thử (không lưu vào học viên).');return;}state.vocabState ||= {};state.vocabState[w.id]=R.schedule(state.vocabState[w.id],r);sessionV.recentProgress ||= Object.create(null);sessionV.recentProgress[w.id]=state.vocabState[w.id];state.xp=(Number(state.xp)||0)+(r===2?5:0);saving=true;checkpoint();if(account)saveQueue.then(()=>{saving=false;sayNotice('Tiến độ đã lưu.');},()=>{saving=false;sayNotice('Chưa lưu được tiến độ. Hãy kiểm tra kết nối và thử lại.');});else saving=false;}
  function next(){if(!sessionV||sessionV.complete||sessionV.mode==='match')return;const s=sessionV;if(s.mode!=='flash'&&s.answered===null)return;s.index++;if(s.index>=s.items.length)s.complete=true;else prepare();checkpoint();if('speechSynthesis' in window)speechSynthesis.cancel();renderView('vocab');animateFlash(false);}
- function rate(r){const s=sessionV;if(!s||s.mode!=='flash'||!s.flipped||s.complete)return;record(s.items[s.index],r);if(r===2)s.score++;next();}
+ function rate(r){
+  const s=sessionV;if(!s||s.mode!=='flash'||!s.flipped||s.complete)return;
+  record(s.items[s.index],r);if(r===2)s.score++;next();
+  if(!matchMedia('(max-width: 640px)').matches)return;
+  const card=document.querySelector('.vv-flashcard');
+  if(card&&card.getBoundingClientRect().top<68)card.scrollIntoView({block:'start',behavior:'instant'});
+  card?.focus({preventScroll:true});
+ }
  function animateFlash(flip){
   const card=document.querySelector('.vv-flashcard');
   if(!card?.animate || matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion==='reduce')return;

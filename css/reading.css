@@ -77,6 +77,38 @@
 @media(max-width:1000px){.rd-filter{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:680px){.rd-admin-box{padding:15px}.rd-filter,.rd-admin-fields{grid-template-columns:1fr 1fr}.rd-bank-row{grid-template-columns:22px minmax(0,1fr)}.rd-bank-actions{grid-column:2;justify-content:flex-start;max-width:none}.rd-set-admin{grid-template-columns:1fr}.rd-set-admin .rd-bank-actions{grid-column:1}.rd-admin-box .rd-section-title{flex-wrap:wrap}.rd-admin-sub{padding:12px}.rd-admin-tabs{gap:4px}.rd-admin-tab{font-size:12px;padding:8px 10px}}
 
 .rd-set[hidden]{display:none!important}
+.rd-mobile-panes { display: none; }
+@media (max-width:680px) {
+  .rd-mobile-panes {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    position: sticky;
+    top: 68px;
+    z-index: 5;
+    gap: 5px;
+    margin-top: 12px;
+    padding: 5px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--bg-soft);
+  }
+  .rd-mobile-panes button {
+    min-height: 44px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-weight: 700;
+  }
+  .rd-mobile-panes button[aria-pressed="true"] { background: var(--accent); color: white; }
+  .rd-exam-grid { scroll-margin-top: 80px; }
+  .rd-exam-grid.rd-has-document { margin-top: 8px; scroll-margin-top: 132px; }
+  .rd-has-document[data-mobile-pane="question"] .rd-document-pane,
+  .rd-has-document[data-mobile-pane="document"] .rd-question-pane { display: none; }
+  .rd-has-document .rd-doc-scroll { max-height: 60dvh; }
+  .rd-navigator > summary { min-height: 44px; }
+}
 @media (max-width:640px) {
   .rd-exam-grid,.rd-exam-grid.rd-one { grid-template-columns: minmax(0,1fr); }
   .rd-root :is(.rd-document,.rd-question,.rd-part,.rd-config,.rd-set,.rd-resume) {
@@ -84,6 +116,8 @@
     overflow-wrap: anywhere;
   }
   .rd-root :is(.rd-exam-toolbar,.rd-question-nav,.rd-section-title,.rd-progress-head) { flex-wrap: wrap; }
+  .rd-root .rd-question-nav { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .rd-root .rd-question-nav .btn { padding-inline: 6px; }
   .rd-root :is(.rd-question-nav .btn,.rd-option,.rd-palette button) { min-height: 44px; }
   .rd-fields select { font-size: 16px; }
   .rd-root :is(.rd-document img,.rd-question img) { max-inline-size: 100%; height: auto; }

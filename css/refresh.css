@@ -122,6 +122,11 @@
   .theory-sidebar,.lesson-detail { padding: 14px; }
   .site-footer-bottom { flex-wrap: wrap; }
   .site-dialog { padding: 16px; overflow-y: auto; }
+  .history-tabs button { min-height: 44px; }
+  .history-row .btn,.settings-actions .btn { width: 100%; }
+  .theory-sidebar button,.lesson-actions .btn { min-height: 44px; }
+  .lesson-detail :is(.lead-text,.lesson-body,.theory-explanation) { overflow-wrap: anywhere; }
+  .trial-group .trial-choice { min-height: 44px; align-items: center; }
 }
 
 @media (max-width:360px) {

@@ -62,24 +62,50 @@ function startTimer(){stopTimer();if(!attempt||attempt.status!=='active'||!attem
  tick();timer=setInterval(tick,250);
 }
 function documentPane(u,reveal){
- return '<section class="rd-document-pane" aria-label="Đoạn văn"><div class="rd-pane-head"><div><span class="eyebrow">READING MATERIAL</span><h3>'+esc(u.title)+'</h3></div><span class="rd-tag">'+u.documents.length+' đoạn</span></div><div id="rdDocs" class="rd-doc-scroll">'+u.documents.map((d,i)=>'<article class="rd-document"><span class="rd-doc-label">DOCUMENT '+(i+1)+'</span><h4>'+esc(d.title)+'</h4><div class="rd-text">'+esc(d.text)+'</div>'+(reveal&&d.translation?'<details class="rd-translation"><summary>Bản dịch tiếng Việt</summary><p>'+esc(d.translation)+'</p></details>':'')+'</article>').join('')+'</div></section>';
+ return '<section id="rdDocumentPane" class="rd-document-pane" aria-label="Đoạn văn"><div class="rd-pane-head"><div><span class="eyebrow">READING MATERIAL</span><h3>'+esc(u.title)+'</h3></div><span class="rd-tag">'+u.documents.length+' đoạn</span></div><div id="rdDocs" class="rd-doc-scroll">'+u.documents.map((d,i)=>'<article class="rd-document"><span class="rd-doc-label">DOCUMENT '+(i+1)+'</span><h4>'+esc(d.title)+'</h4><div class="rd-text">'+esc(d.text)+'</div>'+(reveal&&d.translation?'<details class="rd-translation"><summary>Bản dịch tiếng Việt</summary><p>'+esc(d.translation)+'</p></details>':'')+'</article>').join('')+'</div></section>';
 }
 function questionPane(u,q,index,review){
  const selected=attempt.answers[q.id],revealed=Object.hasOwn(q,'answer'),disabled=review||revealed||busy;
  const opts=q.options.map((o,i)=>{let c='';if(revealed)c=i===q.answer?'correct':i===selected?'wrong':'';else if(i===selected)c='selected';return '<button class="rd-option '+c+'" type="button" data-action="answer" data-index="'+i+'" '+(disabled?'disabled':'')+' aria-pressed="'+(selected===i)+'"><span class="rd-letter">'+letter(i)+'</span><span>'+esc(o)+'</span>'+(revealed&&i===q.answer?'<b>✓</b>':revealed&&i===selected?'<b>×</b>':'')+'</button>';}).join('');
  const explain=revealed?'<div class="rd-feedback '+(selected===q.answer?'correct':'wrong')+'"><strong>'+(selected===q.answer?'✓ Chính xác':selected===undefined?'Chưa trả lời':'× Chưa đúng')+'</strong><p>Đáp án đúng: '+letter(q.answer)+' · '+esc(q.options[q.answer])+'</p></div><div class="rd-explain"><h4>Giải thích</h4><p>'+esc(q.explanation)+'</p>'+(q.optionExplanations?.some(Boolean)?'<ul>'+q.optionExplanations.map((t,i)=>t?'<li><b>'+letter(i)+'.</b> '+esc(t)+'</li>':'').join('')+'</ul>':'')+(q.translation?'<div class="rd-translation-inline"><b>Dịch:</b> '+esc(q.translation)+'</div>':'')+'</div>':'';
- const total=flat(attempt).length;return '<section class="rd-question-pane"><div id="rdQuestion" class="rd-question-scroll"><div class="rd-question-label"><span class="rd-tag">PART '+u.part+' · CÂU '+qNumber(q)+'</span>'+(!review?btn('flag',attempt.flags[q.id]?'⚑ Đã đánh dấu':'⚐ Đánh dấu','rd-flag '+(attempt.flags[q.id]?'active':'')): '')+'</div><p class="rd-skill">'+esc(q.skill||u.topic)+' · '+esc(levels[u.level]||u.level)+'</p><h3 class="rd-question-text">'+esc(q.question)+'</h3><div class="rd-options">'+opts+'</div>'+explain+'</div><div class="rd-question-nav">'+btn('previous','← Câu trước','btn btn-ghost',index===0?'disabled':'')+btn('next',index===total-1?'Câu cuối':'Câu tiếp theo →','btn btn-primary',index===total-1?'disabled':'')+'</div></section>';
+ const total=flat(attempt).length;return '<section id="rdQuestionPane" class="rd-question-pane"><div id="rdQuestion" class="rd-question-scroll"><div class="rd-question-label"><span class="rd-tag">PART '+u.part+' · CÂU '+qNumber(q)+'</span>'+(!review?btn('flag',attempt.flags[q.id]?'⚑ Đã đánh dấu':'⚐ Đánh dấu','rd-flag '+(attempt.flags[q.id]?'active':'')): '')+'</div><p class="rd-skill">'+esc(q.skill||u.topic)+' · '+esc(levels[u.level]||u.level)+'</p><h3 class="rd-question-text">'+esc(q.question)+'</h3><div class="rd-options">'+opts+'</div>'+explain+'</div><div class="rd-question-nav">'+btn('previous','← Câu trước','btn btn-ghost',index===0?'disabled':'')+btn('next',index===total-1?'Câu cuối':'Câu tiếp theo →','btn btn-primary',index===total-1?'disabled':'')+'</div></section>';
 }
 function palette(items,index,review){
  return '<div class="rd-palette" aria-label="Danh sách câu">'+[5,6,7].map(p=>{const cells=items.map(({u,q},i)=>({u,q,i})).filter(x=>x.u.part===p);if(!cells.length)return '';return '<div class="rd-palette-part"><span>Part '+p+'</span><div>'+cells.map(({q,i})=>{const picked=attempt.answers[q.id],flag=attempt.flags[q.id];let cls=i===index?'current ':'';if(review)cls+=picked===q.answer?'good':picked===undefined?'skipped':'bad';else cls+=picked!==undefined?'done':'';return '<button type="button" data-action="jump" data-index="'+i+'" class="'+cls+'" aria-label="Câu '+(q.number)+(flag?', đánh dấu':'')+'" '+(i===index?'aria-current="step"':'')+'>'+qNumber(q)+(flag?'<i></i>':'')+'</button>';}).join('')+'</div></div>';}).join('')+'</div>';
 }
+function showReadingPane(pane) {
+ const grid=$('rdExamGrid'),docs=$('rdDocs');
+ if(!grid||!docs||grid.dataset.mobilePane===pane)return;
+ if(grid.dataset.mobilePane==='document')docs.dataset.savedScroll=String(docs.scrollTop);
+ grid.dataset.mobilePane=pane;
+ if(pane==='document')docs.scrollTop=Number(docs.dataset.savedScroll)||0;
+ for(const button of root.querySelectorAll('.rd-mobile-panes button')) {
+  button.setAttribute('aria-pressed',String(button.dataset.action==='pane-'+pane));
+ }
+ grid.scrollIntoView({block:'start',behavior:'instant'});
+}
+function scrollToReadingQuestion() {
+ if(!matchMedia('(max-width: 680px)').matches)return;
+ const grid=$('rdExamGrid');
+ if(grid?.dataset.mobilePane==='document')showReadingPane('question');
+ else grid?.scrollIntoView({block:'start',behavior:'instant'});
+}
 function exam(review=false,preserve=false){
  stopTimer();const items=flat(attempt);if(!items.length){set(errorMessage('Bài làm không có câu hỏi'));return;}
- const index=Math.min(items.length-1,review?reviewIndex:attempt.index),{u,q}=items[index];let docScroll=0;const previous=$('rdDocs');if(preserve&&previous&&previous.dataset.unit===u.id)docScroll=previous.scrollTop;
+ const index=Math.min(items.length-1,review?reviewIndex:attempt.index),{u,q}=items[index];
+ const previous=$('rdDocs'),previousGrid=$('rdExamGrid');
+ const sameDocument=preserve&&previous?.dataset.unit===String(u.id);
+ const pane=sameDocument&&previousGrid?.dataset.mobilePane==='document'?'document':'question';
+ const mobile=matchMedia('(max-width: 680px)').matches;
+ const docScroll=sameDocument?(mobile&&pane==='question'?Number(previous.dataset.savedScroll)||0:previous.scrollTop):0;
+ const navigatorOpen=!mobile||Boolean(preserve&&root.querySelector('.rd-navigator')?.open);
  const answered=Object.keys(attempt.answers).length,percent=Math.round(answered/items.length*100);
  const title=review?'Xem lại bài làm':attempt.title;
- set('<div class="rd-exam"><div class="rd-exam-toolbar"><div><a class="rd-back" href="'+(review?'#history':'#overview')+'">← '+(review?'Lịch sử':'Reading')+'</a><h2>'+esc(title)+'</h2><p>'+(review?'Đáp án và lời giải đã được mở':attempt.mode==='practice'?'Luyện tập · Không giới hạn thời gian':'Chế độ thi · Đáp án được giữ kín')+'</p></div><div class="rd-exam-actions">'+(!review&&attempt.deadline?'<div class="rd-clock"><span>◷ Thời gian còn lại</span><strong id="rdTimer">'+timeText(attempt.deadline-Date.now()-clockOffset)+'</strong></div>':'')+(!review?btn('submit','Nộp bài','btn btn-primary'):btn('result','Kết quả','btn btn-ghost'))+'</div></div>'+noticeBox()+'<div class="rd-progress-head"><span>Đã trả lời '+answered+'/'+items.length+' câu</span><b>'+percent+'%</b></div><div class="rd-progress"><span style="width:'+percent+'%"></span></div><div class="rd-exam-grid '+(u.documents.length?'':'rd-one')+'">'+(u.documents.length?documentPane(u,review):'')+questionPane(u,q,index,review)+'</div><details class="rd-navigator" open><summary><b>Danh sách câu hỏi</b><span>'+items.length+' câu · '+Object.keys(attempt.flags).length+' đánh dấu</span></summary>'+palette(items,index,review)+'<div class="rd-legend"><span><i class="current"></i>Đang xem</span><span><i class="'+(review?'good':'done')+'"></i>'+(review?'Đúng':'Đã trả lời')+'</span><span><i></i>Chưa trả lời</span>'+(review?'<span><i class="bad"></i>Sai</span>':'<span>• Đánh dấu</span>')+'</div></details></div>');
- const docs=$('rdDocs');if(docs){docs.dataset.unit=u.id;docs.scrollTop=docScroll;}if(!review)startTimer();
+ const paneControls=u.documents.length?'<div class="rd-mobile-panes" role="group" aria-label="Nội dung bài Reading">'+
+  '<button type="button" data-action="pane-document" aria-controls="rdDocumentPane" aria-pressed="'+(pane==='document')+'">Đoạn văn</button>'+
+  '<button type="button" data-action="pane-question" aria-controls="rdQuestionPane" aria-pressed="'+(pane==='question')+'">Câu hỏi</button></div>':'';
+ set('<div class="rd-exam"><div class="rd-exam-toolbar"><div><a class="rd-back" href="'+(review?'#history':'#overview')+'">← '+(review?'Lịch sử':'Reading')+'</a><h2>'+esc(title)+'</h2><p>'+(review?'Đáp án và lời giải đã được mở':attempt.mode==='practice'?'Luyện tập · Không giới hạn thời gian':'Chế độ thi · Đáp án được giữ kín')+'</p></div><div class="rd-exam-actions">'+(!review&&attempt.deadline?'<div class="rd-clock"><span>◷ Thời gian còn lại</span><strong id="rdTimer">'+timeText(attempt.deadline-Date.now()-clockOffset)+'</strong></div>':'')+(!review?btn('submit','Nộp bài','btn btn-primary'):btn('result','Kết quả','btn btn-ghost'))+'</div></div>'+noticeBox()+'<div class="rd-progress-head"><span>Đã trả lời '+answered+'/'+items.length+' câu</span><b>'+percent+'%</b></div><div class="rd-progress"><span style="width:'+percent+'%"></span></div>'+paneControls+'<div id="rdExamGrid" data-mobile-pane="'+pane+'" class="rd-exam-grid '+(u.documents.length?' rd-has-document':'rd-one')+'">'+(u.documents.length?documentPane(u,review):'')+questionPane(u,q,index,review)+'</div><details class="rd-navigator"'+(navigatorOpen?' open':'')+'><summary><b>Danh sách câu hỏi</b><span>'+items.length+' câu · '+Object.keys(attempt.flags).length+' đánh dấu</span></summary>'+palette(items,index,review)+'<div class="rd-legend"><span><i class="current"></i>Đang xem</span><span><i class="'+(review?'good':'done')+'"></i>'+(review?'Đúng':'Đã trả lời')+'</span><span><i></i>Chưa trả lời</span>'+(review?'<span><i class="bad"></i>Sai</span>':'<span>• Đánh dấu</span>')+'</div></details></div>');
+ const docs=$('rdDocs');if(docs){docs.dataset.unit=String(u.id);docs.dataset.savedScroll=String(docScroll);docs.scrollTop=docScroll;}if(!review)startTimer();
 }
 function resultPage(){
  stopTimer();const r=attempt.result;if(!r){set(errorMessage('Chưa có kết quả'));return;}
@@ -100,10 +126,10 @@ async function loadRoute(){
  }catch(e){if(token!==ticket)return;if(e.status===401){user=null;login();return;}set(top('Reading Center','Không tải được nội dung.')+errorMessage(e)+btn('retry','Thử lại','btn btn-primary'));}
 }
 async function start(config){if(busy)return;if(summary?.active){if(await askNotice('Đang có bài chưa nộp. Mở lại bài đó?'))nav('attempt',summary.active.id);return;}busy=true;try{const a=await api('attempts','POST',config);sync(a);nav('attempt',a.id);}catch(e){alertUser(e.message);if(e.status===409){try{summary=await api('summary');if(summary.active)alertUser('Đang có bài chưa nộp. Tải lại Tổng quan để tiếp tục.');}catch{}}}finally{busy=false;}}
-async function mutate(payload){if(busy||!attempt||attempt.status!=='active')return;busy=true;const id=attempt.id,token=ticket;try{const a=await api('attempts/'+id,'PATCH',payload);if(token!==ticket)return;sync(a);notice='';busy=false;if(a.status==='submitted')resultPage();else exam(false,true);}catch(e){if(token===ticket)alertUser(e.message);}finally{busy=false;}}
+async function mutate(payload){if(busy||!attempt||attempt.status!=='active')return;busy=true;const id=attempt.id,token=ticket;try{const a=await api('attempts/'+id,'PATCH',payload);if(token!==ticket)return;sync(a);notice='';busy=false;if(a.status==='submitted')resultPage();else {exam(false,true);if(Number.isInteger(payload.index))scrollToReadingQuestion();}}catch(e){if(token===ticket)alertUser(e.message);}finally{busy=false;}}
 async function submit(auto=false){if(busy||!attempt||attempt.status!=='active')return;const total=flat(attempt).length,left=total-Object.keys(attempt.answers).length;if(!auto&&!await askNotice('Nộp bài Reading? '+(left?'Còn '+left+' câu chưa trả lời.':'Đã trả lời tất cả câu.')))return;busy=true;const id=attempt.id,token=ticket;try{const a=await api('attempts/'+id+'/submit','POST',{});if(token!==ticket)return;sync(a);resultPage();}catch(e){if(token===ticket){alertUser('Chưa nộp được bài: '+e.message);if(auto){setTimeout(()=>{if(attempt?.id===id&&attempt.status==='active')timedOut=false;},5000);}}}finally{busy=false;}}
 async function abandon(id){if(busy||!await askNotice('Bỏ bài chưa nộp? Bài này sẽ không tính vào kết quả.'))return;busy=true;try{await api('attempts/'+id+'/abandon','POST',{});await loadRoute();}catch(e){alertUser(e.message);}finally{busy=false;}}
-function move(i){if(!attempt)return;const n=flat(attempt).length;i=Math.max(0,Math.min(n-1,i));if(route.type==='review'){reviewIndex=i;if(embedded)history.replaceState(history.state,'',prefix+'/review/'+attempt.id+'/'+i);else history.replaceState(null,'','#review/'+attempt.id+'/'+i);route.index=i;exam(true,true);}else mutate({index:i});}
+function move(i){if(!attempt)return;const n=flat(attempt).length;i=Math.max(0,Math.min(n-1,i));if(route.type==='review'){reviewIndex=i;if(embedded)history.replaceState(history.state,'',prefix+'/review/'+attempt.id+'/'+i);else history.replaceState(null,'','#review/'+attempt.id+'/'+i);route.index=i;exam(true,true);scrollToReadingQuestion();}else mutate({index:i});}
 root.addEventListener('click',e=>{
  const link=e.target.closest('a');
  const href=link?.getAttribute('href');
@@ -117,6 +143,7 @@ root.addEventListener('click',e=>{
  else if(action==='resume')nav('attempt',b.dataset.id);
  else if(action==='abandon')abandon(b.dataset.id);
  else if(action==='retry')loadRoute();
+ else if(action==='pane-document'||action==='pane-question')showReadingPane(action.slice(5));
  else if(action==='answer'){const q=flat(attempt)[attempt.index].q;mutate({questionId:q.id,answer:idx});}
  else if(action==='flag'){const q=flat(attempt)[attempt.index].q;mutate({questionId:q.id,flag:!attempt.flags[q.id]});}
  else if(action==='next'||action==='previous')move((route.type==='review'?reviewIndex:attempt.index)+(action==='next'?1:-1));

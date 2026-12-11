@@ -329,6 +329,7 @@
   padding: 14px 16px;
 }
 .listening-session .audio-box button { background: var(--bg); }
+.listening-session .listening-rewind { display: none; }
 .listening-session .listening-question { border-radius: 18px; padding: 16px; }
 .listening-session .listening-question-grid.is-grouped {
   display: grid;
@@ -354,4 +355,19 @@
   .progress-metrics,.listening-library .listening-books { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
   .progress-metric,.listening-library :is(.listening-part,.listening-book) { padding: 12px; }
   .progress-history li { grid-template-columns: minmax(0,1fr) auto 2.8rem; gap: 7px; }
+  .listening-session { scroll-margin-top: 78px; }
+  .listening-session #listeningAudio {
+    position: sticky;
+    top: 68px;
+    z-index: 4;
+    padding-block: 6px;
+    background: var(--bg);
+  }
+  .listening-session .audio-box { gap: 6px; }
+  .listening-session .audio-box .btn { padding-inline: 8px; }
+  .listening-session .listening-rewind { display: inline-block; }
+  .listening-session .audio-box label { font-size: .85rem; }
+  .listening-session .audio-box [role="status"]:not(:empty) { flex-basis: 100%; font-size: .82rem; }
+  .listening-session .listening-step-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); }
+  .listening-session .listening-step-actions .btn { min-height: 44px; padding-inline: 8px; }
 }
