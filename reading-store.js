@@ -102,7 +102,7 @@ function createStore(filename,{seed=[],batch=false,seedStarter=false,clock=Date.
    let units,title,full=false;if(c.setId){if(retiredSetIds.has(c.setId))R.fail('Đề đã ngừng sử dụng',404);const s=getSet(c.setId);if(!s||s.status!=='published'||!setBrief(s).available)R.fail('Đề chưa khả dụng',404);units=setUnits(s);full=s.kind==='full';title=s.title;if(!['exam','practice'].includes(c.mode)||full&&c.mode!=='exam')R.fail('Chế độ không hợp lệ');}
    else{units=R.select(allUnits('published'),c,rand);full=!!c.full;title=full?'Reading · Đề ngẫu nhiên':'Part '+c.part+' · '+(c.topic||'Luyện tổng hợp');}
    const now=clock(),n=units.reduce((s,u)=>s+u.questions.length,0),minutes=full?75:Math.max(1,Math.ceil(n*({5:.5,6:.6,7:1}[units[0].part]||.75)));
-   const a={id:uid(),userId,title,mode:c.mode,status:'active',startedAt:now,deadline:c.mode==='exam'?now+minutes*60000:null,submittedAt:null,units:R.snapshot(units),answers:{},flags:{},index:0};
+   const a={id:uid(),userId,title,mode:c.mode,...(full&&!c.setId?{randomFull:true}:{}),status:'active',startedAt:now,deadline:c.mode==='exam'?now+minutes*60000:null,submittedAt:null,units:R.snapshot(units),answers:{},flags:{},index:0};
    db.prepare('INSERT INTO reading_attempts(id,user_id,status,payload,updated) VALUES(?,?,?,?,?)').run(a.id,userId,a.status,JSON.stringify(a),now);return R.publicAttempt(a,now);
   });
  }

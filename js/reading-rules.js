@@ -55,7 +55,7 @@ function result(attempt){const parts={5:{correct:0,total:0},6:{correct:0,total:0
 function publicAttempt(a,now=Date.now()){
  const done=a.status==='submitted';
  const units=a.units.map(u=>({...u,documents:u.documents.map(d=>({title:d.title,text:d.text,...(done?{translation:d.translation}:{})})),questions:u.questions.map(q=>{const reveal=done||a.mode==='practice'&&Number.isInteger(a.answers[q.id]);const {answer,explanation,translation,optionExplanations,...safe}=q;return reveal?{...safe,answer,explanation,translation,optionExplanations}:safe;})}));
- return {id:a.id,mode:a.mode,title:a.title,status:a.status,startedAt:a.startedAt,deadline:a.deadline,submittedAt:a.submittedAt,serverNow:now,units,answers:a.answers,flags:a.flags,index:a.index,result:done?result(a):null};
+ return {id:a.id,mode:a.mode,title:a.title,...(a.randomFull?{randomFull:true}:{}),status:a.status,startedAt:a.startedAt,deadline:a.deadline,submittedAt:a.submittedAt,serverNow:now,units,answers:a.answers,flags:a.flags,index:a.index,result:done?result(a):null};
 }
 function expire(a,now=Date.now()){if(a.status==='active'&&a.deadline&&now>=a.deadline){a.status='submitted';a.submittedAt=a.deadline;return true;}return false;}
 function update(a,b,now=Date.now()){

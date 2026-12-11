@@ -18,6 +18,19 @@
 .rd-hero h2{font-size:clamp(32px,4vw,48px);color:#fff;line-height:1.09;letter-spacing:-.045em;margin:10px 0 15px}
 .rd-hero p{max-width:530px;color:#fff0f1;font-size:15px;margin-bottom:20px}
 .rd-white.btn{background:white;color:#a32530;border:1px solid white}.rd-white.btn:disabled{opacity:.5}
+.rd-hero .rd-random-exam{min-height:44px;background:#fff;border:1px solid #fff;color:#811e28}
+.rd-hero .rd-random-exam:hover{background:#ffe2e4}
+.rd-hero .rd-random-exam:focus-visible{outline:2px solid #fff;outline-offset:4px}
+.rd-hero .rd-random-unavailable{margin-bottom:0}
+@media(min-width:681px){.rd-config .rd-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rd-count-group{min-width:0;margin:16px 0 8px;padding:0;border:0}
+.rd-count-group legend{padding:0;margin-bottom:8px;font-weight:700;color:var(--title)}
+.rd-quick-counts{display:flex;flex-wrap:wrap;gap:8px}
+.rd-quick-counts:not(:empty){margin-bottom:10px}
+.rd-quick-counts .rd-count-choice{min-height:44px;background:var(--bg);border:1px solid var(--border);color:var(--text)}
+.rd-quick-counts .rd-count-choice[aria-pressed="true"]{background:#a52534;border-color:#a52534;color:#fff}
+.rd-count-select{display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:var(--text);font-size:14px}
+.rd-count-select select{min-height:44px;max-width:100%;padding:6px 10px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text);font-size:16px}
 .rd-hero small{display:block;margin-top:8px;color:#ffe4e6;font-size:12px}
 .rd-hero-number{text-align:center;border:1px solid #ffffff55;border-radius:20px;padding:18px 12px;background:#ffffff10;backdrop-filter:blur(3px)}
 .rd-hero-number b{display:block;font-size:72px;line-height:1.1;letter-spacing:-.06em}.rd-hero-number span{font-size:14px;color:#fff1f1}.rd-hero-line{height:1px;background:#ffffff40;margin:16px 0 10px}
