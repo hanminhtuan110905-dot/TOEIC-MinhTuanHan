@@ -2,12 +2,14 @@
 
 Website luyện TOEIC với Listening Part 1–4, Reading Part 5–7, từ vựng và 21 bài lý thuyết. Trong mục **Luyện tập**, người học chọn kỹ năng, làm bài và xem lại kết quả. Dự án dùng JavaScript trên trình duyệt, Node.js cho API và SQLite để lưu tài khoản, tiến độ và bài Reading.
 
+![Giao diện luyện TOEIC](docs/reading.webp)
+
 ## Chạy trên máy cá nhân
 
-Cần Node.js **22.13.0 trở lên**. Để lấy đúng phiên bản có Listening và Reading, chạy trong terminal:
+Cần Node.js **22.13.0 trở lên**. Tải dự án bằng lệnh sau:
 
 ```sh
-git clone --branch test/listening-202 https://github.com/hanminhtuan110905-dot/TOEIC-MinhTuanHan.git
+git clone https://github.com/hanminhtuan110905-dot/TOEIC-MinhTuanHan.git
 cd TOEIC-MinhTuanHan
 ```
 
@@ -21,8 +23,8 @@ Mở [trang học](http://localhost:3002). Muốn dùng [trang quản trị](htt
 
 ## Nội dung và học liệu
 
-- **Listening** — Chọn bộ nghe rồi chọn Part và bài luyện. Các bộ có audio hoặc hình riêng cần cài gói media tương ứng trên máy chạy server. Xem [hướng dẫn gói Listening](LISTENING-NEW-BATCH.md).
-- **Reading** — Chọn bộ, Test hoặc luyện theo Part. Part 6 và 7 giữ câu hỏi cùng nhóm văn bản. Sau khi nộp, người học có thể xem kết quả và lời giải. Xem [hồ sơ các bộ Reading](READING-BATCH.md).
+- **Listening** — Chọn bộ nghe rồi chọn Part và bài luyện. Các bộ có audio hoặc hình riêng cần cài gói media tương ứng trên máy chạy server. Xem [hướng dẫn gói Listening](docs/LISTENING-NEW-BATCH.md).
+- **Reading** — Chọn bộ, Test hoặc luyện theo Part. Part 6 và 7 giữ câu hỏi cùng nhóm văn bản. Sau khi nộp, người học có thể xem kết quả và lời giải. Xem [hồ sơ các bộ Reading](docs/READING-BATCH.md).
 - **Quản trị** — Tạo nội dung ở trạng thái nháp, kiểm tra câu hỏi, đáp án và học liệu trước khi xuất bản. Dùng [ngân hàng Reading](http://localhost:3002/reading-admin.html) để quản lý nhóm câu và đề đọc.
 
 ## Một lượt làm Reading được lưu như thế nào?
@@ -44,6 +46,6 @@ Ví dụ, người học bấm **Đánh dấu** ở một câu Part 5 rồi tả
 | `storage/users.sqlite` | Tài khoản và dữ liệu học tập của học viên |
 | `storage/reading.sqlite` | Ngân hàng Reading và các lượt làm bài |
 
-Có thể đặt `TOEIC_DATA_DIR` để dùng thư mục dữ liệu khác. Khi triển khai, cần đặt thư mục này trên ổ lưu bền để giữ tài khoản và tiến độ qua lần triển khai lại. Phiên học viên có hạn 7 ngày. [Cấu hình lưu dữ liệu và phiên đăng nhập](DEPLOY-LOGIN.md).
+Có thể đặt `TOEIC_DATA_DIR` để dùng thư mục dữ liệu khác. Khi triển khai, cần đặt thư mục này trên ổ lưu bền để giữ tài khoản và tiến độ qua lần triển khai lại. Phiên học viên có hạn 7 ngày. [Cấu hình lưu dữ liệu và phiên đăng nhập](docs/DEPLOY-LOGIN.md).
 
 Để sao lưu bản chạy cục bộ, dừng server rồi sao chép toàn bộ thư mục `storage` cùng các thư mục chứa ảnh và audio đã cài. Giữ dữ liệu tài khoản, mật khẩu quản trị và học liệu riêng ngoài Git.

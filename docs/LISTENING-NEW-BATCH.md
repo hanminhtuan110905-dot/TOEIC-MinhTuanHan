@@ -1,6 +1,6 @@
 # Listening đợt mở rộng trên `test/listening-202`
 
-Giữ nguyên 905 câu Intern và 987 câu Economy Vol 1. Dữ liệu mới nằm trong `.listening-new-batch.json`; media nằm ngoài Git trong `.listening-batch-media`. Không nhập lại các fixture cũ hoặc xóa `storage`.
+Giữ nguyên 905 câu Intern và 987 câu Economy Vol 1. Dữ liệu mới nằm trong `../data/listening/new-batch.json`; media nằm ngoài Git trong `.listening-batch-media`. Không nhập lại các fixture cũ hoặc xóa `storage`.
 
 | Bộ | Part 1 | Part 2 | Part 3 | Part 4 | Chơi được |
 |---|---:|---:|---:|---:|---:|

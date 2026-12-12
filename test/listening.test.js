@@ -5,10 +5,10 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
-const fixture = require('../.listening-preview.json');
-const test01 = require('../.listening-economy-vol1-test01.json');
-const tests02to10 = require('../.listening-economy-vol1-tests02-10.json');
-const newBatch = require('../.listening-new-batch.json');
+const fixture = require('../data/listening/preview.json');
+const test01 = require('../data/listening/economy-vol1-test01.json');
+const tests02to10 = require('../data/listening/economy-vol1-tests02-10.json');
+const newBatch = require('../data/listening/new-batch.json');
 const { loadPreview, withPreview } = require('../listening-preview');
 
 test('Listening enables complete lessons and keeps incomplete lessons in the catalogue', () => {

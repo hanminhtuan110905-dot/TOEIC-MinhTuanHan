@@ -1,6 +1,6 @@
 # Reading Part 5–7 · đợt kiểm định
 
-Lô trong `data/reading-batch/` được đọc như kho chỉ đọc theo fingerprint; khởi động không ghi câu vào SQLite hiện có. ID và bài làm cũ được giữ nguyên; các lượt làm mới vẫn lưu theo cơ chế hiện có. `READING-HOLD.json` chứa phần còn chờ và nguồn thiếu. Chưa coi toàn bộ phạm vi nguồn là đã hoàn tất.
+Lô trong `data/reading-batch/` được đọc như kho chỉ đọc theo fingerprint; khởi động không ghi câu vào SQLite hiện có. ID và bài làm cũ được giữ nguyên; các lượt làm mới vẫn lưu theo cơ chế hiện có. `../docs/READING-HOLD.json` chứa phần còn chờ và nguồn thiếu. Chưa coi toàn bộ phạm vi nguồn là đã hoàn tất.
 
 | Bộ | Test | Part 5 đạt | Part 6 đạt | Part 7 đạt | Sửa để đạt | HOLD / chưa kiểm | Trùng đã loại |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -16,7 +16,7 @@ Tổng lô dữ liệu chơi được: 2069 câu. Starter cũ 100 câu bị ẩn
 
 ## Chưa nhập
 
-Intern giữ HOLD 3 câu Part 5 có lựa chọn gốc trùng hoặc nội dung mâu thuẫn, và 13 câu Part 7 thuộc ba nhóm có lỗi đề hoặc không đủ căn cứ; không cắt lẻ nhóm. Economy Vol 1 Test 02–10, Economy Vol 4, ABC và Tomato chưa đủ kiểm chéo từng câu/nhóm và lời giải; chúng không được tính vào bảng đạt. Economy Vol 2/3 ở thư mục cung cấp chỉ có LC. Vol 5 thư mục con trả 404. Xem `READING-HOLD.json` để biết file và lý do.
+Intern giữ HOLD 3 câu Part 5 có lựa chọn gốc trùng hoặc nội dung mâu thuẫn, và 13 câu Part 7 thuộc ba nhóm có lỗi đề hoặc không đủ căn cứ; không cắt lẻ nhóm. Economy Vol 1 Test 02–10, Economy Vol 4, ABC và Tomato chưa đủ kiểm chéo từng câu/nhóm và lời giải; chúng không được tính vào bảng đạt. Economy Vol 2/3 ở thư mục cung cấp chỉ có LC. Vol 5 thư mục con trả 404. Xem `../docs/READING-HOLD.json` để biết file và lý do.
 
 ## Kiểm thử
 

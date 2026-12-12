@@ -9,8 +9,13 @@ const net=require('node:net');
 test('Admin V2: auth, Part 2, edit, duplicate, legacy data and publishing',async t=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'toeic-admin-'));
  fs.mkdirSync(path.join(dir,'js'));
- for(const f of ['exam-rules.js','vocab-rules.js','reading-rules.js'])fs.copyFileSync(path.join(__dirname,'..','js',f),path.join(dir,'js',f));
- for(const f of ['server.js','auth-store.js','reading-store.js','reading-routes.js','reading-seed.js','listening-preview.js','.listening-preview.json','.listening-economy-vol1-test01.json','.listening-economy-vol1-tests02-10.json','.listening-new-batch.json'])fs.copyFileSync(path.join(__dirname,'..',f),path.join(dir,f));
+ fs.mkdirSync(path.join(dir,'data','listening'),{recursive:true});
+ for(const f of ['auth-email.js','exam-rules.js','vocab-rules.js','reading-rules.js'])fs.copyFileSync(path.join(__dirname,'..','js',f),path.join(dir,'js',f));
+ for(const f of ['http-security.js','storage-path.js','trial-catalog.js','server.js','auth-store.js','reading-store.js','reading-routes.js','reading-seed.js','listening-preview.js','data/listening/preview.json','data/listening/economy-vol1-test01.json','data/listening/economy-vol1-tests02-10.json','data/listening/new-batch.json'])fs.copyFileSync(path.join(__dirname,'..',f),path.join(dir,f));
+ // Supply a complete Reading exam in the isolated catalogue.
+ const readingDir=path.join(dir,'data','reading-batch');
+ fs.mkdirSync(readingDir);
+ fs.writeFileSync(path.join(readingDir,'00.json'),JSON.stringify(require('../reading-seed')));
  const socket=net.createServer();await new Promise(resolve=>socket.listen(0,'127.0.0.1',resolve));const port=socket.address().port;await new Promise(resolve=>socket.close(resolve));
  const child=spawn(process.execPath,['server.js'],{cwd:dir,env:{...process.env,PORT:String(port),ADMIN_PASSWORD:'test-password-123',COOKIE_SECURE:'0'},stdio:['ignore','pipe','pipe']});
  let stderr='',stdout='';

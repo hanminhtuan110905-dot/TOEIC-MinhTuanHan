@@ -4,12 +4,12 @@ const path=require('node:path');
 const crypto=require('node:crypto');
 const rules=require('./js/exam-rules');
 const packs = [
- { fixture: require('./.listening-preview.json'), directories: ['.intern-listening-media'] },
- { fixture: require('./.listening-economy-vol1-test01.json'), prefix: 'economy-v1-t01-',
+ { fixture: require('./data/listening/preview.json'), directories: ['.intern-listening-media'] },
+ { fixture: require('./data/listening/economy-vol1-test01.json'), prefix: 'economy-v1-t01-',
   directories: ['.economy-vol1-media', '.economy-vol1-test01-media'] },
- { fixture: require('./.listening-economy-vol1-tests02-10.json'), prefix: 'economy-v1-',
+ { fixture: require('./data/listening/economy-vol1-tests02-10.json'), prefix: 'economy-v1-',
   directories: ['.economy-vol1-media'] },
- { fixture: require('./.listening-new-batch.json'), prefix: 'new-listening-',
+ { fixture: require('./data/listening/new-batch.json'), prefix: 'new-listening-',
   directories: ['.listening-batch-media'] }
 ];
 const media = new Map();
